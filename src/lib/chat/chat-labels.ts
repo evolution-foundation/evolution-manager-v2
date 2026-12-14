@@ -6,6 +6,8 @@ type ChatLike = {
   remoteJid: string;
   pushName?: string | null;
   lastMessage?: { key?: KeyLike } | null;
+  /** Chats built from websocket events spread the message into the chat, so they carry its key. */
+  key?: KeyLike;
 };
 
 type TFn = (key: string) => string;
@@ -26,23 +28,30 @@ export const isHiddenNumberJid = (remoteJid: string): boolean => remoteJid.endsW
 export const isContactJid = (remoteJid: string): boolean => remoteJid.includes("@s.whatsapp.net") || isHiddenNumberJid(remoteJid);
 
 /** WhatsApp sends the username with and without its `@`: always show it with one. */
-const formatUsername = (raw?: string | null): string => {
-  const username = raw?.trim().replace(/^@+/, "");
+const formatUsername = (raw: unknown): string => {
+  const username = typeof raw === "string" ? raw.trim().replace(/^@+/, "") : "";
   return username ? `@${username}` : "";
 };
+
+const asString = (value: unknown): string => (typeof value === "string" ? value : "");
+
+/** A key without `remoteJid` (e.g. `lastMessage.key`) is the chat's; otherwise it must name it. */
+const belongsTo = (key: KeyLike, remoteJid: string): boolean => !key?.remoteJid || key.remoteJid === remoteJid || key.remoteJidAlt === remoteJid;
 
 /**
  * What is known about the other side of a chat, from the message keys (Baileys puts the peer's
  * username in `key.remoteJidUsername` and, for a LID chat, its phone JID in `key.remoteJidAlt`).
- * `identifier` is the phone number (the group ID for groups), never a LID or a BSUID.
+ * Newest first: the chat's own key (websocket), its `lastMessage`, then the given keys. Keys of
+ * another chat are ignored. `identifier` is the phone number (the group ID for groups), never a
+ * LID or a BSUID.
  */
 export const chatDetails = (chat: ChatLike, keys: KeyLike[] = []): { username: string; identifier: string } => {
-  const allKeys = [chat.lastMessage?.key, ...keys];
-  const username = formatUsername(allKeys.find((k) => k?.remoteJidUsername)?.remoteJidUsername);
+  const allKeys = [chat.key, chat.lastMessage?.key, ...keys].filter((k) => k && belongsTo(k, chat.remoteJid));
+  const username = allKeys.map((k) => formatUsername(k?.remoteJidUsername)).find(Boolean) ?? "";
 
   if (!isHiddenNumberJid(chat.remoteJid)) return { username, identifier: jidUser(chat.remoteJid) };
 
-  const phoneJid = allKeys.find((k) => k?.remoteJidAlt?.endsWith("@s.whatsapp.net"))?.remoteJidAlt;
+  const phoneJid = allKeys.map((k) => asString(k?.remoteJidAlt)).find((jid) => jid.endsWith("@s.whatsapp.net"));
   return { username, identifier: phoneJid ? jidUser(phoneJid) : "" };
 };
 
@@ -51,7 +60,7 @@ export const chatDetails = (chat: ChatLike, keys: KeyLike[] = []): { username: s
  * (`contact.id.split("@")[0]`): for a LID or a BSUID that is an ID, not a name.
  */
 const contactName = (chat: ChatLike): string => {
-  const name = chat.pushName?.trim() ?? "";
+  const name = asString(chat.pushName).trim();
   if (name === jidUser(chat.remoteJid)) return "";
   if (isHiddenNumberJid(chat.remoteJid) && /^[+\d\s]+$/.test(name)) return "";
   return name;
