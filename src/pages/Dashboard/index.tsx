@@ -104,7 +104,12 @@ function Dashboard() {
     // By instance name: `numeric` puts "2" before "10", `base` ignores case and accents.
     const byName = (a: Instance, b: Instance) => a.name.localeCompare(b.name, undefined, { numeric: true, sensitivity: "base" });
     if (sortBy === "recent") {
-      return [...list].sort((a, b) => (b.createdAt ?? "").localeCompare(a.createdAt ?? "") || byName(a, b));
+      // Compared as instants, not as strings: precision and time zone offsets may differ. No date sorts last.
+      const createdAt = (i: Instance) => {
+        const time = Date.parse(i.createdAt ?? "");
+        return Number.isNaN(time) ? 0 : time;
+      };
+      return [...list].sort((a, b) => createdAt(b) - createdAt(a) || byName(a, b));
     }
     return [...list].sort(byName);
   }, [instances, nameSearch, searchStatus, sortBy]);
