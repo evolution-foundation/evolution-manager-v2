@@ -1606,6 +1606,10 @@
       "selectTitle": "Sélectionnez une conversation",
       "selectDescription": "Choisissez un contact ou un groupe dans la liste pour commencer"
     },
+    "ad": {
+      "fromAd": "Message envoyé depuis une publicité",
+      "open": "Ouvrir la publicité"
+    },
     "input": {
       "placeholder": "Tapez un message...",
       "send": "Envoyer"

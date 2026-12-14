@@ -1,4 +1,4 @@
-import { Send, User } from "lucide-react";
+import { Facebook, Instagram, Link2, Megaphone, Send, User } from "lucide-react";
 import { RefObject, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useParams } from "react-router-dom";
@@ -125,6 +125,101 @@ const getSenderColor = (key: string): string => {
   let hash = 0;
   for (let i = 0; i < key.length; i++) hash = (hash * 31 + key.charCodeAt(i)) | 0;
   return SENDER_COLORS[Math.abs(hash) % SENDER_COLORS.length];
+};
+
+// The ad a conversation started from (click-to-WhatsApp ads). WhatsApp shows it above the first
+// message; it travels in `contextInfo.externalAdReply`.
+const adOfMessage = (message: Message) => message.contextInfo?.externalAdReply || message.message?.extendedTextMessage?.contextInfo?.externalAdReply || message.message?.contextInfo?.externalAdReply;
+
+// The ad data comes inside the message, so only web URLs are used as link or image.
+const webUrl = (url: unknown, protocols: string[]): string | undefined => {
+  if (typeof url !== "string") return undefined;
+  try {
+    return protocols.includes(new URL(url).protocol) ? url : undefined;
+  } catch {
+    return undefined;
+  }
+};
+
+// Which network the ad ran on, as WhatsApp decides it: the conversion app the message names, else
+// the ad link (fb.me / facebook.com, instagram.com).
+const adNetwork = (message: Message, ad: any): "instagram" | "facebook" | undefined => {
+  const url = String(ad?.sourceUrl || "");
+  const hints = [
+    message.contextInfo?.entryPointConversionApp,
+    message.message?.extendedTextMessage?.contextInfo?.entryPointConversionApp,
+    ad?.sourceApp,
+    /instagram\.com|instagr\.am/i.test(url) ? "instagram" : undefined,
+    /(^|\/\/|\.)(fb\.me|facebook\.com|fb\.com)\b/i.test(url) ? "facebook" : undefined,
+  ]
+    .filter(Boolean)
+    .map((hint) => String(hint).toLowerCase());
+  if (hints.some((hint) => hint.includes("instagram"))) return "instagram";
+  if (hints.some((hint) => hint.includes("facebook") || hint === "fb")) return "facebook";
+  return undefined;
+};
+
+const NetworkLogo = ({ network }: { network: "instagram" | "facebook" }) =>
+  network === "instagram" ? (
+    <span title="Instagram" aria-label="Instagram">
+      <Instagram className="h-4 w-4" style={{ color: "#E1306C" }} />
+    </span>
+  ) : (
+    <span title="Facebook" aria-label="Facebook">
+      <Facebook className="h-4 w-4" style={{ color: "#1877F2" }} />
+    </span>
+  );
+
+// In WhatsApp's order: the "message from an ad" label, the ad card (image with the network logo,
+// title, one line of text, link), and then the message itself (rendered by the bubble).
+const AdReferralCard = ({ message }: { message: Message }) => {
+  const { t } = useTranslation();
+  const [imageFailed, setImageFailed] = useState(false);
+  const ad = adOfMessage(message);
+  if (!ad || !(ad.sourceUrl || ad.title || ad.body)) return null;
+
+  const link = webUrl(ad.sourceUrl, ["http:", "https:"]);
+  const image = imageFailed ? undefined : webUrl(ad.thumbnailUrl, ["https:"]);
+  const network = adNetwork(message, ad);
+  const domain = link ? new URL(link).hostname.replace(/^www\./, "") : "";
+
+  return (
+    <div className="mb-2 space-y-1.5">
+      <div className="flex items-center gap-1.5 text-xs italic text-muted-foreground">
+        <Megaphone className="h-3.5 w-3.5" /> {t("chat.ad.fromAd")}
+      </div>
+      <div className="overflow-hidden rounded-md border bg-background text-foreground">
+        {image && (
+          // Whole image, not cropped: the Cloud API sends a square thumbnail.
+          <div className="relative">
+            <img src={image} alt="" className="block h-auto max-h-80 w-full bg-muted object-contain" onError={() => setImageFailed(true)} />
+            {network && (
+              <span className="absolute bottom-2 right-2 rounded-full bg-white p-1 shadow">
+                <NetworkLogo network={network} />
+              </span>
+            )}
+          </div>
+        )}
+        <div className="space-y-0.5 px-3 py-2">
+          {ad.title && <p className="text-sm font-semibold leading-snug">{ad.title}</p>}
+          {ad.body && <p className="line-clamp-1 text-xs text-muted-foreground">{ad.body}</p>}
+          {(link || network) && (
+            <div className="flex items-center justify-between gap-2 pt-1">
+              {link ? (
+                <a href={link} target="_blank" rel="noopener noreferrer" title={t("chat.ad.open")} className="inline-flex items-center gap-1 text-xs text-muted-foreground hover:underline">
+                  <Link2 className="h-3.5 w-3.5" /> {domain}
+                </a>
+              ) : (
+                <span />
+              )}
+              {/* Without an image, the network logo goes here. */}
+              {!image && network && <NetworkLogo network={network} />}
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
 };
 
 // Helper function to extract text content from message
@@ -603,6 +698,7 @@ function Messages({ textareaRef, handleTextareaChange, textareaHeight, lastMessa
             </div>
           )}
           <div className="rounded-lg border bg-muted px-3 py-2 text-sm text-foreground">
+            <AdReferralCard message={message} />
             <MessageContent message={message} />
           </div>
           <span className="mt-0.5 block px-1 text-[11px] text-muted-foreground">
