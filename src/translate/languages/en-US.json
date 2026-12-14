@@ -7,7 +7,8 @@
     "instancesNotFound": "No instances found",
     "subtitle": "Manage your WhatsApp instances",
     "card": {
-      "phone": "Number"
+      "phone": "Number",
+      "phoneNumberId": "Phone number ID"
     },
     "empty": {
       "title": "No instances found",

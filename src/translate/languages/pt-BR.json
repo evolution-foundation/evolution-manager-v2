@@ -7,7 +7,8 @@
     "settings": "Configurações",
     "instancesNotFound": "Nenhuma instância encontrada",
     "card": {
-      "phone": "Número"
+      "phone": "Número",
+      "phoneNumberId": "ID do número de telefone"
     },
     "empty": {
       "title": "Nenhuma instância encontrada",
