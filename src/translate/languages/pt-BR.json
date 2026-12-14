@@ -302,7 +302,8 @@
           "label": "Gerar Código de Pareamento",
           "title": "Faça o pareamento com o WhatsApp",
           "rotates": "Este código é substituído por um novo em pouco tempo. Use sempre o que aparece aqui neste momento.",
-          "failed": "Não foi possível obter um código de pareamento. Feche esta janela e tente novamente."
+          "failed": "Não foi possível obter um código de pareamento. Feche esta janela e tente novamente.",
+          "refreshFailed": "Não foi possível atualizar este código e ele pode ter expirado. Se o telefone o recusar, feche esta janela e tente novamente."
         },
         "restart": "Reiniciar",
         "disconnect": "Desconectar",
