@@ -290,31 +290,41 @@ const MessageContent = ({ message }: { message: Message }) => {
 
     // Messages with buttons (e.g. `sendButtons`) carry no plain text: header, body, footer and
     // buttons live in their own nodes, and the button labels inside `buttonParamsJson`.
+    // Interactive messages received from other businesses can also come inside a view-once envelope.
     case "interactiveMessage":
-    case "templateMessage": {
-      const node = message.message.interactiveMessage ?? message.message.templateMessage?.interactiveMessageTemplate;
+    case "templateMessage":
+    case "viewOnceMessage":
+    case "viewOnceMessageV2": {
+      const content = message.message?.viewOnceMessage?.message ?? message.message?.viewOnceMessageV2?.message ?? message.message;
+      const node = content?.interactiveMessage ?? content?.templateMessage?.interactiveMessageTemplate;
 
       if (!node) {
         // The Cloud API channel stores the user's tap on a reply button or list row as an
         // `interactiveMessage` that only holds `conversation` (the chosen title).
-        const chosen = message.message.conversation;
+        const chosen = firstText(message.message?.conversation);
         // Every case must return an element: a `break` would make the component return undefined.
         return chosen ? <ButtonReply text={chosen} /> : <UnknownMessage messageType={messageType} payload={message.message} />;
       }
 
-      const buttons = node.nativeFlowMessage?.buttons ?? [];
+      // Every value shown comes from the message: only non-empty strings are rendered.
+      const header = firstText(node.header?.title, node.header?.text);
+      const body = firstText(node.body?.text);
+      const footer = firstText(node.footer?.text);
+      const buttons: any[] = Array.isArray(node.nativeFlowMessage?.buttons) ? node.nativeFlowMessage.buttons : [];
+
+      if (!header && !body && !footer && buttons.length === 0) return <UnknownMessage messageType={messageType} payload={message.message} />;
 
       // Colors are inherited from the bubble (`border-current`, `opacity-*`): muted colors were
       // unreadable on the outgoing (primary) bubble.
       return (
         <div className="flex flex-col gap-1.5">
-          {(node.header?.title || node.header?.text) && <p className="font-semibold">{node.header?.title ?? node.header?.text}</p>}
-          {node.body?.text && <p className="whitespace-pre-wrap">{withBold(node.body.text)}</p>}
-          {node.footer?.text && <p className="text-xs opacity-70">{node.footer.text}</p>}
+          {header && <p className="font-semibold">{header}</p>}
+          {body && <p className="whitespace-pre-wrap">{withBold(body)}</p>}
+          {footer && <p className="text-xs opacity-70">{footer}</p>}
           {buttons.length > 0 && (
             // The negative margins cancel the bubble padding so the separators run edge to edge, as in WhatsApp.
             <div className="-mx-3 -mb-2 mt-1">
-              {buttons.map((button: any, i: number) => (
+              {buttons.map((button, i) => (
                 <div key={i} className="flex items-center justify-center gap-1.5 border-t border-current/20 px-3 py-2 font-medium">
                   <span aria-hidden className="opacity-70">
                     ↩
@@ -334,12 +344,13 @@ const MessageContent = ({ message }: { message: Message }) => {
     case "buttonsResponseMessage":
     case "interactiveResponseMessage":
     case "buttonMessage": {
-      const reply =
-        message.message.templateButtonReplyMessage?.selectedDisplayText ??
-        message.message.buttonsResponseMessage?.selectedDisplayText ??
-        message.message.buttonsResponseMessage?.selectedButtonId ??
-        nativeFlowReply(message.message.interactiveResponseMessage) ??
-        message.message.conversation;
+      const reply = firstText(
+        message.message?.templateButtonReplyMessage?.selectedDisplayText,
+        message.message?.buttonsResponseMessage?.selectedDisplayText,
+        message.message?.buttonsResponseMessage?.selectedButtonId,
+        nativeFlowReply(message.message?.interactiveResponseMessage),
+        message.message?.conversation,
+      );
 
       return reply ? <ButtonReply text={reply} /> : <UnknownMessage messageType={messageType} payload={message.message} />;
     }
@@ -754,30 +765,37 @@ function Messages({ textareaRef, handleTextareaChange, textareaHeight, lastMessa
 
 export { Messages };
 
+/**
+ * The first value that is a non-empty string. These texts come from the message (some from JSON
+ * embedded in it), so anything else (an object, a number, an empty string) is skipped: an object
+ * rendered as a React child would break the whole chat view.
+ */
+function firstText(...values: unknown[]): string | undefined {
+  return values.find((value): value is string => typeof value === "string" && value.trim() !== "");
+}
+
+/** Parses a JSON string from a message; anything that is not a JSON object gives `{}`. */
+function parseParams(json: unknown): Record<string, unknown> {
+  if (typeof json !== "string") return {};
+  try {
+    const parsed = JSON.parse(json);
+    return parsed && typeof parsed === "object" ? parsed : {};
+  } catch {
+    return {};
+  }
+}
+
 /** The visible label of a native-flow button lives inside its `buttonParamsJson`. */
 function buttonLabel(button: any): string | undefined {
-  try {
-    const params = JSON.parse(button?.buttonParamsJson ?? "{}");
-    return params.display_text ?? params.title ?? button?.name;
-  } catch {
-    return button?.name;
-  }
+  const params = parseParams(button?.buttonParamsJson);
+  return firstText(params.display_text, params.title, button?.name);
 }
 
 /** What the user picked when the answer comes as a native-flow response. */
 function nativeFlowReply(interactiveResponseMessage: any): string | undefined {
   const response = interactiveResponseMessage?.nativeFlowResponseMessage;
-  let params: any = {};
-
-  if (response?.paramsJson) {
-    try {
-      params = JSON.parse(response.paramsJson) ?? {};
-    } catch {
-      // Not valid JSON: fall back to the body text or the flow name.
-    }
-  }
-
-  return params.display_text ?? params.title ?? interactiveResponseMessage?.body?.text ?? params.id ?? response?.name;
+  const params = parseParams(response?.paramsJson);
+  return firstText(params.display_text, params.title, interactiveResponseMessage?.body?.text, params.id, response?.name);
 }
 
 /** WhatsApp marks bold with *asterisks*: render it bold instead of showing the asterisks. */
