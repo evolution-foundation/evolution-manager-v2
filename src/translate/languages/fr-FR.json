@@ -298,7 +298,9 @@
         },
         "pairingCode": {
           "label": "Générer un Code d'Appairage",
-          "title": "Appairez avec WhatsApp"
+          "title": "Appairez avec WhatsApp",
+          "rotates": "Ce code est remplacé par un nouveau au bout de peu de temps. Utilisez toujours celui affiché ici en ce moment.",
+          "failed": "Impossible d'obtenir un code d'appairage. Fermez cette fenêtre et réessayez."
         },
         "restart": "Redémarrer",
         "disconnect": "Déconnecter",

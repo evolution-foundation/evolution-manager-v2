@@ -342,7 +342,9 @@
         },
         "pairingCode": {
           "label": "Get Pairing Code",
-          "title": "Get the pairing code to connect with WhatsApp"
+          "title": "Get the pairing code to connect with WhatsApp",
+          "rotates": "This code is replaced by a new one after a short while. Always use the one shown here right now.",
+          "failed": "Could not get a pairing code. Close this window and try again."
         },
         "restart": "Restart",
         "disconnect": "Disconnect",

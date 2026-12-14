@@ -5,7 +5,7 @@ import { Button } from "@evoapi/design-system/button";
 import { Card, CardContent, CardFooter, CardHeader, CardTitle } from "@evoapi/design-system/card";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTrigger } from "@/components/ui/dialog";
 import { CircleUser, LogOut, MessageCircle, Power, QrCode, RefreshCw, Send, UsersRound } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import QRCode from "react-qr-code";
 
@@ -23,11 +23,22 @@ import { getProvider, getToken, TOKEN_ID } from "@/lib/queries/token";
 import { GoQrCodeModal } from "./GoQrCodeModal";
 import { GoSendMessageModal } from "./GoSendMessageModal";
 
+/**
+ * The pairing code is not fixed: Evolution API requests a new one with every new QR code, so the
+ * first code shown expires while the dialog is still open, and whoever typed it late entered a
+ * dead code. While the dialog is open it is asked again every few seconds; with the connection
+ * already started, the API answers with the current code instead of opening another one.
+ */
+const PAIRING_CODE_REFRESH_INTERVAL_MS = 5_000;
+
 function DashboardInstance() {
   const { t, i18n } = useTranslation();
   const numberFormatter = new Intl.NumberFormat(i18n.language);
   const [qrCode, setQRCode] = useState<string | null>(null);
   const [pairingCode, setPairingCode] = useState("");
+  const [pairingDialogOpen, setPairingDialogOpen] = useState(false);
+  const [pairingFailed, setPairingFailed] = useState(false);
+  const pairingPollInFlight = useRef(false);
   const [goQrOpen, setGoQrOpen] = useState(false);
   const [goSendOpen, setGoSendOpen] = useState(false);
   const token = getToken(TOKEN_ID.TOKEN);
@@ -67,26 +78,58 @@ function DashboardInstance() {
     }
   };
 
-  const handleConnect = async (instanceName: string, wantPairing: boolean) => {
+  // `refresh`: a periodic re-request of the pairing code. It keeps what is on screen (no flash
+  // back to the spinner) and only replaces the code when a new one comes.
+  const handleConnect = async (instanceName: string, wantPairing: boolean, refresh = false) => {
     try {
-      setQRCode(null);
+      if (!refresh) {
+        setQRCode(null);
+        setPairingFailed(false);
+      }
       if (!token) return console.error("Token not found.");
 
       if (wantPairing) {
         const data = await connect({ instanceName, token, number: instance?.number });
-        setPairingCode(data.pairingCode);
+        if (data?.pairingCode) {
+          setPairingCode(data.pairingCode);
+          setPairingFailed(false);
+        } else if (!refresh) {
+          // No code in the answer: say so instead of leaving the spinner turning.
+          setPairingFailed(true);
+        }
       } else {
         const data = await connect({ instanceName, token });
         setQRCode(data.code);
       }
     } catch (error) {
       console.error("Error:", error);
+      if (wantPairing && !refresh) setPairingFailed(true);
     }
   };
+
+  useEffect(() => {
+    if (!pairingDialogOpen || !instance) return;
+
+    const intervalId = setInterval(() => {
+      if (pairingPollInFlight.current) return;
+      pairingPollInFlight.current = true;
+      handleConnect(instance.name, true, true).finally(() => {
+        pairingPollInFlight.current = false;
+      });
+    }, PAIRING_CODE_REFRESH_INTERVAL_MS);
+
+    return () => clearInterval(intervalId);
+  }, [pairingDialogOpen, instance?.name]);
+
+  // Once the phone is linked there is nothing left to enter.
+  useEffect(() => {
+    if (instance?.connectionStatus === "open") setPairingDialogOpen(false);
+  }, [instance?.connectionStatus]);
 
   const closeQRCodePopup = async () => {
     setQRCode(null);
     setPairingCode("");
+    setPairingFailed(false);
     await reloadInstance();
   };
 
@@ -205,7 +248,7 @@ function DashboardInstance() {
                     </Dialog>
 
                     {instance.number && (
-                      <Dialog>
+                      <Dialog open={pairingDialogOpen} onOpenChange={setPairingDialogOpen}>
                         <DialogTrigger asChild>
                           <Button variant="outline" onClick={() => handleConnect(instance.name, true)}>
                             {t("instance.dashboard.button.pairingCode.label")}
@@ -220,7 +263,10 @@ function DashboardInstance() {
                                   <p className="mt-2 text-center font-mono text-2xl tracking-widest">
                                     {pairingCode.substring(0, 4)}-{pairingCode.substring(4, 8)}
                                   </p>
+                                  <p className="mt-3 text-center text-sm">{t("instance.dashboard.button.pairingCode.rotates")}</p>
                                 </div>
+                              ) : pairingFailed ? (
+                                <span className="block py-3 text-center">{t("instance.dashboard.button.pairingCode.failed")}</span>
                               ) : (
                                 <LoadingSpinner />
                               )}

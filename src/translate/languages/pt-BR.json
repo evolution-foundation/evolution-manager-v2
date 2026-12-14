@@ -300,7 +300,9 @@
         },
         "pairingCode": {
           "label": "Gerar Código de Pareamento",
-          "title": "Faça o pareamento com o WhatsApp"
+          "title": "Faça o pareamento com o WhatsApp",
+          "rotates": "Este código é substituído por um novo em pouco tempo. Use sempre o que aparece aqui neste momento.",
+          "failed": "Não foi possível obter um código de pareamento. Feche esta janela e tente novamente."
         },
         "restart": "Reiniciar",
         "disconnect": "Desconectar",
