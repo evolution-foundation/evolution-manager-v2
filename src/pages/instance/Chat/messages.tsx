@@ -155,15 +155,26 @@ const getMessageText = (messageObj: any): string => {
  * S3 `mediaUrl`, there was nothing to show ("Image couldn't be loaded"): the file is now
  * downloaded through `getBase64FromMediaMessage` when the message is displayed.
  */
-const useMessageMedia = (message: Message, fallbackMimetype: string) => {
+const FALLBACK_MIMETYPES = { image: "image/jpeg", video: "video/mp4", audio: "audio/ogg" };
+
+// A base64 value may already be a data URL; otherwise it gets one, with the MIME type without its
+// parameters ("audio/ogg; codecs=opus" -> "audio/ogg").
+const toDataUrl = (base64: string, mimetype: string) => (base64.startsWith("data:") ? base64 : `data:${mimetype.split(";")[0]};base64,${base64}`);
+
+const useMessageMedia = (message: Message, kind: "image" | "video" | "audio") => {
   const { instance } = useInstance();
-  const base64 = message.message?.base64 as string | undefined;
-  const stored = base64 ? (base64.startsWith("data:") ? base64 : `data:${fallbackMimetype};base64,${base64}`) : (message.message?.mediaUrl as string | undefined);
-  const { data, isLoading } = useGetBase64FromMediaMessage({ instanceName: instance?.name, message, enabled: !stored });
+  // The type stored with the message (`mimetype` from Baileys, `mime_type` from the Cloud API), so a
+  // stored MP3 is not labelled as OGG. Voice notes are OGG/Opus, hence that fallback for audio.
+  const media = message.message?.[`${kind}Message`];
+  const mimetype = String(media?.mimetype || media?.mime_type || FALLBACK_MIMETYPES[kind]);
+  const base64 = message.message?.base64;
+  const stored = typeof base64 === "string" && base64 ? toDataUrl(base64, mimetype) : (message.message?.mediaUrl as string | undefined);
+  const { data, isLoading, isPaused } = useGetBase64FromMediaMessage({ instanceName: instance?.name, message, enabled: !stored });
 
   if (stored) return { src: stored, loading: false };
-  if (data?.base64) return { src: `data:${(data.mimetype || fallbackMimetype).split(";")[0]};base64,${data.base64}`, loading: false };
-  return { src: undefined, loading: isLoading };
+  if (typeof data?.base64 === "string" && data.base64) return { src: toDataUrl(data.base64, String(data.mimetype || mimetype)), loading: false };
+  // A query paused while the browser is offline is still waiting, not failed.
+  return { src: undefined, loading: isLoading || isPaused };
 };
 
 const MediaUnavailable = ({ kind, loading }: { kind: "image" | "video" | "audio"; loading: boolean }) => {
@@ -183,7 +194,7 @@ const MediaUnavailable = ({ kind, loading }: { kind: "image" | "video" | "audio"
 };
 
 const ImageMessage = ({ message }: { message: Message }) => {
-  const { src, loading } = useMessageMedia(message, "image/jpeg");
+  const { src, loading } = useMessageMedia(message, "image");
   return (
     <div className="flex flex-col gap-2">
       {src ? (
@@ -197,7 +208,7 @@ const ImageMessage = ({ message }: { message: Message }) => {
 };
 
 const VideoMessage = ({ message }: { message: Message }) => {
-  const { src, loading } = useMessageMedia(message, "video/mp4");
+  const { src, loading } = useMessageMedia(message, "video");
   return (
     <div className="flex flex-col gap-2">
       {src ? <video src={src} controls className="rounded-lg max-w-full h-auto" style={{ maxWidth: "400px", maxHeight: "400px" }} /> : <MediaUnavailable kind="video" loading={loading} />}
@@ -207,9 +218,8 @@ const VideoMessage = ({ message }: { message: Message }) => {
 };
 
 const AudioMessage = ({ message }: { message: Message }) => {
-  // Voice notes are OGG/Opus: the data URL takes the MIME type the API returns (or audio/ogg),
-  // not a fixed audio/mpeg.
-  const { src, loading } = useMessageMedia(message, "audio/ogg");
+  // The data URL takes the MIME type of the message or of the API's answer, not a fixed audio/mpeg.
+  const { src, loading } = useMessageMedia(message, "audio");
   // Fixed width: the bubble is as wide as its content, so a `w-full` player collapsed to a line.
   return src ? <audio controls src={src} className="block h-10" style={{ width: "280px", maxWidth: "100%" }} /> : <MediaUnavailable kind="audio" loading={loading} />;
 };

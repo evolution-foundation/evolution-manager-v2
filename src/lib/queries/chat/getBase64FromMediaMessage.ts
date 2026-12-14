@@ -1,8 +1,10 @@
 import { useQuery } from "@tanstack/react-query";
+import { AxiosError } from "axios";
 
 import { Message } from "@/types/evolution.types";
 
 import { api } from "../api";
+import { getToken, TOKEN_ID } from "../token";
 
 interface IParams {
   instanceName: string;
@@ -14,7 +16,23 @@ export type GetBase64FromMediaMessageResponse = {
   mimetype?: string | null;
 };
 
-const queryKey = (params: { instanceName?: string; id?: string }) => ["chats", "getBase64FromMediaMessage", JSON.stringify(params)];
+// The key names the server and the whole message identity: a message ID is only unique within its
+// chat and sender, and the cache outlives a login to another server.
+const queryKey = (instanceName?: string, message?: Message) => [
+  "chats",
+  "getBase64FromMediaMessage",
+  JSON.stringify({
+    apiUrl: getToken(TOKEN_ID.API_URL),
+    instanceName,
+    remoteJid: message?.key?.remoteJid,
+    fromMe: message?.key?.fromMe,
+    id: message?.key?.id,
+  }),
+];
+
+// One more try for network errors and 5xx answers. A 4xx would fail again: the API answers 400 when
+// the file can no longer be downloaded (expired on WhatsApp's or Meta's servers).
+const retryTransientErrors = (failureCount: number, error: unknown): boolean => failureCount < 1 && !(error instanceof AxiosError && error.response && error.response.status < 500);
 
 /**
  * Downloads the file of a media message through Evolution API: Baileys decrypts it from
@@ -28,11 +46,14 @@ export const getBase64FromMediaMessage = async ({ instanceName, message }: IPara
 
 export const useGetBase64FromMediaMessage = ({ instanceName, message, enabled = true }: Partial<IParams> & { enabled?: boolean }) =>
   useQuery<GetBase64FromMediaMessageResponse>({
-    queryKey: queryKey({ instanceName, id: message?.key?.id }),
+    queryKey: queryKey(instanceName, message),
     queryFn: () => getBase64FromMediaMessage({ instanceName: instanceName!, message: message! }),
     enabled: enabled && !!instanceName && !!message?.key?.id,
-    // A message's file does not change, and a failed download (expired or deleted on the
-    // server) would fail again: no refetch, no retry.
+    // A message's file does not change: once downloaded it is never refetched. A failed download is
+    // not repeated on every mount or window focus either; it is tried again once its cache entry is
+    // dropped (five minutes after the conversation is closed) or when the connection comes back.
     staleTime: Infinity,
-    retry: false,
+    retry: retryTransientErrors,
+    retryOnMount: false,
+    refetchOnWindowFocus: false,
   });
