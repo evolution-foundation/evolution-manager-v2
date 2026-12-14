@@ -25,8 +25,9 @@ const formatJid = (remoteJid: string): string => remoteJid.split("@")[0];
 
 // A single chat without `remoteJid` (e.g. built from a stored message whose key had no sender)
 // made `c.remoteJid.includes(...)` throw inside `visibleChats` and took down the whole chat view
-// ("Cannot read properties of null (reading 'includes')"). Such chats are dropped at the source.
-const withJid = (list: ChatType[]): ChatType[] => list.filter((c) => !!c?.remoteJid);
+// ("Cannot read properties of null (reading 'includes')"). Such chats are dropped at the source,
+// for both the findChats result and the websocket chats; anything but a non-empty string is dropped.
+const withJid = (list: ChatType[]): ChatType[] => list.filter((c) => typeof c?.remoteJid === "string" && c.remoteJid !== "");
 
 type ChatKind = "contacts" | "groups";
 
