@@ -328,7 +328,9 @@
         "token": {
           "label": "Meta access token",
           "placeholder": "Permanent access token (usually starts with EAA)",
-          "hint": "A permanent token of a system user: Meta Business Settings > Users > System users > Generate token, with the business_management, whatsapp_business_management and whatsapp_business_messaging permissions. Do not use the temporary token of the app's API Setup page: it expires quickly."
+          "hint": "A permanent token of a system user: Meta Business Settings > Users > System users > Generate token, with the business_management, whatsapp_business_management and whatsapp_business_messaging permissions. Do not use the temporary token of the app's API Setup page: it expires quickly.",
+          "show": "Show token",
+          "hide": "Hide token"
         },
         "number": {
           "label": "Phone number ID",

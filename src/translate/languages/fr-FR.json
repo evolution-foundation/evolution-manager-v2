@@ -284,7 +284,9 @@
         "token": {
           "label": "Jeton d'accès Meta",
           "placeholder": "Jeton d'accès permanent (commence généralement par EAA)",
-          "hint": "Un jeton permanent d'un utilisateur système : Paramètres de l'entreprise Meta > Utilisateurs > Utilisateurs système > Générer un jeton, avec les autorisations business_management, whatsapp_business_management et whatsapp_business_messaging. N'utilisez pas le jeton temporaire de la page API Setup de l'app : il expire rapidement."
+          "hint": "Un jeton permanent d'un utilisateur système : Paramètres de l'entreprise Meta > Utilisateurs > Utilisateurs système > Générer un jeton, avec les autorisations business_management, whatsapp_business_management et whatsapp_business_messaging. N'utilisez pas le jeton temporaire de la page API Setup de l'app : il expire rapidement.",
+          "show": "Afficher le jeton",
+          "hide": "Masquer le jeton"
         },
         "number": {
           "label": "ID du numéro de téléphone",
