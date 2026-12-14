@@ -50,7 +50,8 @@ export function InstanceCard({ instance, isDeleting, onDelete }: InstanceCardPro
           {pictureUrl ? (
             <div className="flex-shrink-0">
               <div className="flex h-14 w-14 items-center justify-center overflow-hidden rounded-lg bg-muted">
-                <img src={pictureUrl} alt={displayName} className="h-12 w-12 rounded-lg object-cover" onError={() => setFailedPictureUrl(pictureUrl)} />
+                {/* Keyed by URL: a new URL gets a new element, so an error still pending for the old one cannot mark the new one. */}
+                <img key={pictureUrl} src={pictureUrl} alt={displayName} className="h-12 w-12 rounded-lg object-cover" onError={() => setFailedPictureUrl(pictureUrl)} />
               </div>
             </div>
           ) : (

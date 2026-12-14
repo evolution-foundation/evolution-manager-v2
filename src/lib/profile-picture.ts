@@ -12,10 +12,11 @@ export const isPictureUrlValid = (url?: string | null): boolean => {
 
   try {
     const oe = new URL(url).searchParams.get("oe");
-    if (!oe) return true;
+    // Only a value made entirely of hexadecimal digits is read: `parseInt` would also accept a
+    // "0x" prefix or a valid prefix followed by other characters.
+    if (!oe || !/^[0-9a-f]+$/i.test(oe)) return true;
 
-    const expiresAt = parseInt(oe, 16);
-    return Number.isNaN(expiresAt) || expiresAt * 1000 > Date.now();
+    return parseInt(oe, 16) * 1000 > Date.now();
   } catch {
     return true;
   }

@@ -20,6 +20,7 @@ import { useEmbedInstance } from "@/contexts/EmbedInstanceContext";
 import { ReplyMessageProvider } from "@/contexts/ReplyingMessage/ReplyingMessageContext";
 // import { useWebphone } from "@/contexts/Webphone";
 
+import { validPictureUrl } from "@/lib/profile-picture";
 import { api } from "@/lib/queries/api";
 import { TOKEN_ID, getToken } from "@/lib/queries/token";
 
@@ -296,7 +297,7 @@ function EmbedChatMessage() {
                               }}>
                               <span className="chat-avatar mr-2">
                                 <img
-                                  src={chat.profilePicUrl || "https://as2.ftcdn.net/jpg/05/89/93/27/1000_F_589932782_vQAEAZhHnq1QCGu5ikwrYaQD0Mmurm0N.jpg"}
+                                  src={validPictureUrl(chat.profilePicUrl) || "https://as2.ftcdn.net/jpg/05/89/93/27/1000_F_589932782_vQAEAZhHnq1QCGu5ikwrYaQD0Mmurm0N.jpg"}
                                   alt="Avatar"
                                   className="h-12 w-12 rounded-full"
                                 />
@@ -344,7 +345,7 @@ function EmbedChatMessage() {
                               }}>
                               <span className="chat-avatar mr-2">
                                 <img
-                                  src={chat.profilePicUrl || "https://as2.ftcdn.net/jpg/05/89/93/27/1000_F_589932782_vQAEAZhHnq1QCGu5ikwrYaQD0Mmurm0N.jpg"}
+                                  src={validPictureUrl(chat.profilePicUrl) || "https://as2.ftcdn.net/jpg/05/89/93/27/1000_F_589932782_vQAEAZhHnq1QCGu5ikwrYaQD0Mmurm0N.jpg"}
                                   alt="Avatar"
                                   className="h-12 w-12 rounded-full"
                                 />
@@ -376,7 +377,7 @@ function EmbedChatMessage() {
                 <div className="flex items-center gap-3 p-3">
                   <div className="flex flex-1 items-center gap-3">
                     <img
-                      src={selectedChat?.profilePicUrl || "https://as2.ftcdn.net/jpg/05/89/93/27/1000_F_589932782_vQAEAZhHnq1QCGu5ikwrYaQD0Mmurm0N.jpg"}
+                      src={validPictureUrl(selectedChat?.profilePicUrl) || "https://as2.ftcdn.net/jpg/05/89/93/27/1000_F_589932782_vQAEAZhHnq1QCGu5ikwrYaQD0Mmurm0N.jpg"}
                       alt="Avatar"
                       className="h-10 w-10 rounded-full"
                     />
