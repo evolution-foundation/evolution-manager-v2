@@ -9,6 +9,7 @@ import { useNavigate, useParams } from "react-router-dom";
 
 import { useInstance } from "@/contexts/InstanceContext";
 
+import { chatDetails, chatSubtitle, chatTitle, isContactJid } from "@/lib/chat/chat-labels";
 import { useFindChats } from "@/lib/queries/chat/findChats";
 import { getToken, TOKEN_ID } from "@/lib/queries/token";
 import { cn } from "@/lib/utils";
@@ -114,16 +115,16 @@ function Chat() {
 
   const visibleChats = useMemo(() => {
     const isContacts = kind === "contacts";
-    const filtered = allChats.filter((c) =>
-      isContacts ? c.remoteJid.includes("@s.whatsapp.net") : c.remoteJid.includes("@g.us"),
-    );
+    // People who hide their number come as `<id>@lid` (or, from the Cloud API, as a BSUID with no
+    // `@`): they are contacts too, not groups.
+    const filtered = allChats.filter((c) => (isContacts ? isContactJid(c.remoteJid) : c.remoteJid.includes("@g.us")));
     if (!search.trim()) return filtered;
-    const q = search.toLowerCase();
-    return filtered.filter(
-      (c) =>
-        (c.pushName && c.pushName.toLowerCase().includes(q)) ||
-        c.remoteJid.toLowerCase().includes(q),
-    );
+    // A username is searched with or without its `@`.
+    const q = search.toLowerCase().trim().replace(/^@+/, "");
+    return filtered.filter((c) => {
+      const { username, identifier } = chatDetails(c);
+      return (c.pushName && c.pushName.toLowerCase().includes(q)) || username.toLowerCase().includes(q) || identifier.includes(q) || c.remoteJid.toLowerCase().includes(q);
+    });
   }, [allChats, kind, search]);
 
   const showSidebar = !remoteJid || isMD;
@@ -191,7 +192,9 @@ function Chat() {
           ) : (
             visibleChats.map((chat) => {
               const selected = remoteJid === chat.remoteJid;
-              const name = chat.pushName || formatJid(chat.remoteJid);
+              const details = chatDetails(chat);
+              const name = chatTitle(chat, details, t);
+              const subtitle = chatSubtitle(details, name, t);
 
               return (
                 <button
@@ -216,9 +219,7 @@ function Chat() {
                       <div className="mb-0.5 flex items-center justify-between gap-2">
                         <p className="truncate font-medium">{name}</p>
                       </div>
-                      <p className="truncate text-sm text-muted-foreground">
-                        {formatJid(chat.remoteJid)}
-                      </p>
+                      <p className="truncate text-sm text-muted-foreground">{subtitle}</p>
                     </div>
                   </div>
                 </button>

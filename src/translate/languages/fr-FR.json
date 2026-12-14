@@ -1597,6 +1597,11 @@
       "contacts": "Contacts",
       "groups": "Groupes"
     },
+    "contact": {
+      "unidentified": "Contact non identifié",
+      "notRetrieved": "Numéro et nom d'utilisateur non récupérés",
+      "phoneNotRetrieved": "Numéro non récupéré"
+    },
     "count_one": "{{count}} conversation",
     "count_other": "{{count}} conversations",
     "empty": {

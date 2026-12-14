@@ -179,6 +179,11 @@
       "contacts": "Contacts",
       "groups": "Groups"
     },
+    "contact": {
+      "unidentified": "Unidentified contact",
+      "notRetrieved": "Phone number and username not retrieved",
+      "phoneNotRetrieved": "Phone number not retrieved"
+    },
     "count_one": "{{count}} conversation",
     "count_other": "{{count}} conversations",
     "empty": {
