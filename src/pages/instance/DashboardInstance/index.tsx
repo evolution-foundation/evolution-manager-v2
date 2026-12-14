@@ -171,7 +171,7 @@ function DashboardInstance() {
               <InstanceToken token={instance.token} />
             </div>
 
-            {isFeatureEnabled("chatwoot") && <ChatwootWebhookUrl instanceName={instance.name} className="w-full" />}
+            {isFeatureEnabled("chatwoot") && <ChatwootWebhookUrl instanceName={instance.name} token={instance.token} className="w-full" />}
 
             {!connected && (
               <Alert variant="warning" className="flex flex-wrap items-center justify-between gap-3">
