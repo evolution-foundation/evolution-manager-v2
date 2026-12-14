@@ -8,7 +8,8 @@ import { Instance } from "@/types/evolution.types";
 
 interface InstanceContextProps {
   instance: Instance | null;
-  reloadInstance: () => Promise<void>;
+  /** Refetches the instance. Resolves to `false` when the request failed (it does not throw). */
+  reloadInstance: () => Promise<boolean>;
 }
 
 export const InstanceContext = createContext<InstanceContextProps | null>(null);
@@ -45,7 +46,8 @@ export const InstanceProvider: React.FC<InstanceProviderProps> = ({ children }):
       value={{
         instance: instance ?? null,
         reloadInstance: async () => {
-          await reloadInstance();
+          const result = await reloadInstance();
+          return !result.isError;
         },
       }}>
       {children}

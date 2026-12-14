@@ -19,6 +19,8 @@
     "deleting": "Excluindo...",
     "cancel": "Cancelar",
     "refresh": "Atualizar",
+    "refreshing": "Atualizando...",
+    "restarting": "Reiniciando...",
     "markAll": "Marcar Todos",
     "unMarkAll": "Desmarcar Todos"
   },
@@ -309,6 +311,16 @@
       "alert": "Para conectar, escaneie o QR Code com o WhatsApp",
       "contacts": "Contatos",
       "chats": "Chats",
+      "restartConfirm": {
+        "title": "Reiniciar a instância {{instanceName}}?",
+        "description": "A conexão da instância é reiniciada no servidor e se restabelece sozinha em poucos segundos. As outras instâncias não são afetadas."
+      },
+      "toast": {
+        "refreshed": "Dados da instância atualizados",
+        "refreshError": "Não foi possível atualizar os dados da instância",
+        "restarted": "Instância {{instanceName}} reiniciada",
+        "restartError": "Não foi possível reiniciar a instância: {{message}}"
+      },
       "messages": "Mensagens"
     }
   },

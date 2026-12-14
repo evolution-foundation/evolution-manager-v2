@@ -3,11 +3,12 @@ import { Alert, AlertTitle } from "@evoapi/design-system/alert";
 import { Avatar, AvatarImage } from "@evoapi/design-system/avatar";
 import { Button } from "@evoapi/design-system/button";
 import { Card, CardContent, CardFooter, CardHeader, CardTitle } from "@evoapi/design-system/card";
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTrigger } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { CircleUser, LogOut, MessageCircle, Power, QrCode, RefreshCw, Send, UsersRound } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import QRCode from "react-qr-code";
+import { toast } from "react-toastify";
 
 import { BaseHeader } from "@/components/base-header";
 import { InstanceStatus } from "@/components/instance-status";
@@ -30,6 +31,9 @@ function DashboardInstance() {
   const [pairingCode, setPairingCode] = useState("");
   const [goQrOpen, setGoQrOpen] = useState(false);
   const [goSendOpen, setGoSendOpen] = useState(false);
+  const [restartConfirmation, setRestartConfirmation] = useState(false);
+  const [isRestarting, setIsRestarting] = useState(false);
+  const [isReloading, setIsReloading] = useState(false);
   const token = getToken(TOKEN_ID.TOKEN);
   const isGo = getProvider() === "go";
   const { theme } = useTheme();
@@ -46,15 +50,31 @@ function DashboardInstance() {
   }, [instance]);
 
   const handleReload = async () => {
-    await reloadInstance();
+    if (isReloading) return;
+    setIsReloading(true);
+    try {
+      const ok = await reloadInstance();
+      if (ok) toast.success(t("instance.dashboard.toast.refreshed"));
+      else toast.error(t("instance.dashboard.toast.refreshError"));
+    } finally {
+      setIsReloading(false);
+    }
   };
 
   const handleRestart = async (instanceName: string) => {
+    setIsRestarting(true);
     try {
-      await restart(instanceName);
+      const response = await restart(instanceName);
+      // The API answers 200 with `{ error: true, message }` when it cannot restart (e.g. a disconnected instance).
+      if (response?.error) throw new Error(response.message);
       await reloadInstance();
+      toast.success(t("instance.dashboard.toast.restarted", { instanceName }));
+      setRestartConfirmation(false);
     } catch (error) {
       console.error("Error:", error);
+      toast.error(t("instance.dashboard.toast.restartError", { message: error instanceof Error ? error.message : String(error) }));
+    } finally {
+      setIsRestarting(false);
     }
   };
 
@@ -112,14 +132,14 @@ function DashboardInstance() {
         subtitle={instance.profileName || t("instance.dashboard.subtitle", { defaultValue: "Gerencie sua instância" })}
         secondaryActions={[
           {
-            label: t("button.refresh", { defaultValue: "Atualizar" }),
-            icon: <RefreshCw className="h-4 w-4" />,
+            label: isReloading ? t("button.refreshing") : t("button.refresh", { defaultValue: "Atualizar" }),
+            icon: <RefreshCw className={isReloading ? "h-4 w-4 animate-spin" : "h-4 w-4"} />,
             onClick: handleReload,
           },
           {
-            label: t("instance.dashboard.button.restart", { defaultValue: "Reiniciar" }),
+            label: isRestarting ? t("button.restarting") : t("instance.dashboard.button.restart", { defaultValue: "Reiniciar" }),
             icon: <Power className="h-4 w-4" />,
-            onClick: () => handleRestart(instance.name),
+            onClick: () => setRestartConfirmation(true),
           },
           ...(connected
             ? [
@@ -269,6 +289,23 @@ function DashboardInstance() {
           </Card>
         </section>
       </div>
+
+      <Dialog open={restartConfirmation} onOpenChange={(open) => !isRestarting && setRestartConfirmation(open)}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>{t("instance.dashboard.restartConfirm.title", { instanceName: instance.name })}</DialogTitle>
+            <DialogDescription>{t("instance.dashboard.restartConfirm.description")}</DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setRestartConfirmation(false)} disabled={isRestarting}>
+              {t("button.cancel")}
+            </Button>
+            <Button onClick={() => handleRestart(instance.name)} disabled={isRestarting}>
+              {isRestarting ? t("button.restarting") : t("instance.dashboard.button.restart")}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

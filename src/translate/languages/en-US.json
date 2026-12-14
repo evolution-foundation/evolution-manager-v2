@@ -20,7 +20,9 @@
     "cancel": "Cancel",
     "markAll": "Mark All",
     "unMarkAll": "Unmark All",
-    "refresh": "Refresh"
+    "refresh": "Refresh",
+    "refreshing": "Refreshing...",
+    "restarting": "Restarting..."
   },
   "testInteractive": {
     "title": "Test interactive messages",
@@ -351,6 +353,16 @@
       "alert": "To connect, scan the QR code with your WhatsApp Web",
       "contacts": "Contacts",
       "chats": "Chats",
+      "restartConfirm": {
+        "title": "Restart instance {{instanceName}}?",
+        "description": "The instance's connection is restarted on the server and comes back by itself within a few seconds. Other instances are not affected."
+      },
+      "toast": {
+        "refreshed": "Instance data refreshed",
+        "refreshError": "Could not refresh the instance data",
+        "restarted": "Instance {{instanceName}} restarted",
+        "restartError": "Could not restart the instance: {{message}}"
+      },
       "messages": "Messages",
       "subtitle": "Manage your instance"
     }
