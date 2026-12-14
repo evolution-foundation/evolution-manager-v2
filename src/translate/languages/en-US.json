@@ -521,6 +521,11 @@
   },
   "chatwoot": {
     "title": "Chatwoot",
+    "webhookUrl": {
+      "label": "Chatwoot webhook URL",
+      "copy": "Copy URL",
+      "hint": "Evolution API sets it on the inbox it creates. If you create the Chatwoot inbox yourself (API channel), use this URL as its webhook URL."
+    },
     "toast": {
       "success": "Chatwoot applied successfully",
       "error": "An error occurred while applying the Chatwoot"

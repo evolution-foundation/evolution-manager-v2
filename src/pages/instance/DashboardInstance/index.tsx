@@ -10,6 +10,7 @@ import { useTranslation } from "react-i18next";
 import QRCode from "react-qr-code";
 
 import { BaseHeader } from "@/components/base-header";
+import { ChatwootWebhookUrl } from "@/components/chatwoot-webhook-url";
 import { InstanceStatus } from "@/components/instance-status";
 import { InstanceToken } from "@/components/instance-token";
 import { useTheme } from "@/components/theme-provider";
@@ -17,6 +18,7 @@ import { LoadingSpinner } from "@/components/ui/loading-spinner";
 
 import { useInstance } from "@/contexts/InstanceContext";
 
+import { isFeatureEnabled } from "@/lib/provider/features";
 import { useManageInstance } from "@/lib/queries/instance/manageInstance";
 import { getProvider, getToken, TOKEN_ID } from "@/lib/queries/token";
 
@@ -168,6 +170,8 @@ function DashboardInstance() {
             <div className="w-full">
               <InstanceToken token={instance.token} />
             </div>
+
+            {isFeatureEnabled("chatwoot") && <ChatwootWebhookUrl instanceName={instance.name} className="w-full" />}
 
             {!connected && (
               <Alert variant="warning" className="flex flex-wrap items-center justify-between gap-3">
