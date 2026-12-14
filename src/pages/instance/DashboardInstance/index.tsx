@@ -23,6 +23,10 @@ import { getProvider, getToken, TOKEN_ID } from "@/lib/queries/token";
 import { GoQrCodeModal } from "./GoQrCodeModal";
 import { GoSendMessageModal } from "./GoSendMessageModal";
 
+/** Only a connected WhatsApp (Baileys) or Cloud API instance can be asked for its profile; the Go provider has no route. */
+const canRefreshProfile = (instance: { connectionStatus?: string; integration?: string }, isGo: boolean) =>
+  !isGo && instance.connectionStatus === "open" && (instance.integration === "WHATSAPP-BAILEYS" || instance.integration === "WHATSAPP-BUSINESS");
+
 function DashboardInstance() {
   const { t, i18n } = useTranslation();
   const numberFormatter = new Intl.NumberFormat(i18n.language);
@@ -34,7 +38,7 @@ function DashboardInstance() {
   const isGo = getProvider() === "go";
   const { theme } = useTheme();
 
-  const { connect, logout, restart } = useManageInstance();
+  const { connect, logout, restart, refreshProfile } = useManageInstance();
   const { instance, reloadInstance } = useInstance();
 
   useEffect(() => {
@@ -45,7 +49,20 @@ function DashboardInstance() {
     }
   }, [instance]);
 
+  // The instance stores its profile name and picture only when it connects: Refresh asks WhatsApp or Meta for them
+  // first. When the server cannot answer (a version without the route, a time-out), the stored values stay and are
+  // reloaded, as before.
+  const refreshOwnProfile = async () => {
+    if (!instance || !canRefreshProfile(instance, isGo)) return;
+    try {
+      await refreshProfile(instance.name);
+    } catch (error) {
+      console.warn("Profile refresh not available:", error);
+    }
+  };
+
   const handleReload = async () => {
+    await refreshOwnProfile();
     await reloadInstance();
   };
 

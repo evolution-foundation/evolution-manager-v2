@@ -17,6 +17,15 @@ const restart = async (instanceName: string) => {
   return response.data;
 };
 
+/**
+ * Asks WhatsApp or Meta for the account's current name and picture, and saves them in the instance
+ * (POST /instance/refreshProfile/:instanceName). Servers without that route answer 404.
+ */
+const refreshProfile = async (instanceName: string) => {
+  const response = await api.post(`/instance/refreshProfile/${instanceName}`);
+  return response.data;
+};
+
 const logout = async (instanceName: string) => {
   const response = await api.delete(`/instance/logout/${instanceName}`);
   return response.data;
@@ -89,6 +98,13 @@ export function useManageInstance() {
   const createInstanceMutation = useManageMutation(go ? go.createInstance : createInstance, {
     invalidateKeys: [["instance", "fetchInstances"]],
   });
+  // The Go provider has no such route: nothing to ask, the caller just reloads.
+  const refreshProfileMutation = useManageMutation(go ? async () => null : refreshProfile, {
+    invalidateKeys: [
+      ["instance", "fetchInstance"],
+      ["instance", "fetchInstances"],
+    ],
+  });
 
   return {
     connect: connectMutation,
@@ -97,5 +113,6 @@ export function useManageInstance() {
     logout: logoutMutation,
     restart: restartMutation,
     createInstance: createInstanceMutation,
+    refreshProfile: refreshProfileMutation,
   };
 }
