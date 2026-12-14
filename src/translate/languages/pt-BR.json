@@ -122,7 +122,20 @@
       "title": "Excluir Registro",
       "message": "Você está excluindo a instância {{instanceName}}. Tem certeza que deseja continuar?",
       "messageSingle": "Esta ação não pode ser desfeita.",
-      "confirm": "Digite o nome da instância para confirmar:"
+      "confirm": "Digite o nome da instância para confirmar:",
+      "progress": {
+        "subtitle": "Instância {{instanceName}}",
+        "working": "Excluindo...",
+        "done": "Excluída",
+        "failed": "Não foi possível confirmar a exclusão",
+        "step1": "Desconectar do WhatsApp",
+        "step2": "Excluir a instância",
+        "step3": "Aguardar o servidor terminar de removê-la",
+        "doneMessage": "Excluída (100%). O servidor não retorna mais esta instância.",
+        "doneDetail": "Com ela foram removidos a sessão do WhatsApp, as conversas, contatos e mensagens armazenados dela, e suas configurações e integrações.",
+        "failedMessage": "Após 15 segundos o servidor ainda retorna esta instância. Ela pode não ter sido excluída: verifique a lista antes de criá-la novamente.",
+        "close": "Fechar"
+      }
     }
   },
   "status": {

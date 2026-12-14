@@ -122,7 +122,20 @@
       "title": "Supprimer l'Enregistrement",
       "message": "Vous êtes en train de supprimer l'instance {{instanceName}}. Êtes-vous sûr de vouloir continuer ?",
       "messageSingle": "Cette action est irréversible.",
-      "confirm": "Tapez le nom de l'instance pour confirmer:"
+      "confirm": "Tapez le nom de l'instance pour confirmer:",
+      "progress": {
+        "subtitle": "Instance {{instanceName}}",
+        "working": "Suppression...",
+        "done": "Supprimée",
+        "failed": "Impossible de confirmer la suppression",
+        "step1": "Se déconnecter de WhatsApp",
+        "step2": "Supprimer l'instance",
+        "step3": "Attendre que le serveur termine de la supprimer",
+        "doneMessage": "Supprimée (100 %). Le serveur ne renvoie plus cette instance.",
+        "doneDetail": "Sa session WhatsApp, les discussions, contacts et messages enregistrés pour elle, ainsi que ses paramètres et intégrations ont été supprimés avec elle.",
+        "failedMessage": "Après 15 secondes, le serveur renvoie toujours cette instance. Elle n'a peut-être pas été supprimée : vérifiez la liste avant de la recréer.",
+        "close": "Fermer"
+      }
     }
   },
   "status": {
