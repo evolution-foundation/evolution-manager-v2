@@ -234,7 +234,8 @@
         "facebook": "Facebook",
         "instagram": "Instagram",
         "evolution": "Evolution",
-        "evohub": "EvoHub"
+        "evohub": "EvoHub",
+        "evolutionGo": "Evolution GO"
       },
       "evohub": {
         "title": "Conectar via EvoHub",

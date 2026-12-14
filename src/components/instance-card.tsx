@@ -23,6 +23,8 @@ const INTEGRATION_LABEL_KEYS: Record<string, string> = {
   "WHATSAPP-BUSINESS": "instance.form.integration.whatsapp",
   EVOLUTION: "instance.form.integration.evolution",
   EVOHUB: "instance.form.integration.evohub",
+  // Instances listed by the Go provider (see `lib/queries/go/instance/mapper.ts`).
+  EVOLUTION_GO: "instance.form.integration.evolutionGo",
 };
 
 interface InstanceCardProps {
@@ -39,11 +41,13 @@ export function InstanceCard({ instance, isDeleting, onDelete }: InstanceCardPro
   const displayName = instance.profileName || instance.name;
   const goToInstance = () => navigate(`/manager/instance/${instance.id}/dashboard`);
   const canTest = instance.connectionStatus === "open";
-  const integrationKey = INTEGRATION_LABEL_KEYS[(instance.integration || "").toUpperCase()];
+  // Normalised once, so the label and the Cloud API check below agree on the channel.
+  const integration = (instance.integration || "").toUpperCase();
+  const integrationKey = INTEGRATION_LABEL_KEYS[integration];
   const integrationLabel = integrationKey ? t(integrationKey) : instance.integration;
   // On a Cloud API instance `number` is Meta's phone number ID, not a phone number: it gets its
   // own row, and the phone number row only shows the linked number (`ownerJid`).
-  const isCloudApi = instance.integration === "WHATSAPP-BUSINESS";
+  const isCloudApi = integration === "WHATSAPP-BUSINESS";
   const phoneNumber = instance.ownerJid?.split("@")[0] || (isCloudApi ? null : instance.number);
 
   return (
