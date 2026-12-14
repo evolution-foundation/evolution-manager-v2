@@ -17,6 +17,7 @@ import { LoadingSpinner } from "@/components/ui/loading-spinner";
 
 import { useInstance } from "@/contexts/InstanceContext";
 
+import { validPictureUrl } from "@/lib/profile-picture";
 import { useManageInstance } from "@/lib/queries/instance/manageInstance";
 import { getProvider, getToken, TOKEN_ID } from "@/lib/queries/token";
 
@@ -149,7 +150,7 @@ function DashboardInstance() {
           <CardHeader>
             <div className="flex flex-wrap items-center justify-between gap-4">
               <div className="flex items-center gap-3">
-                {instance.profilePicUrl && (
+                {validPictureUrl(instance.profilePicUrl) && (
                   <Avatar className="h-12 w-12">
                     <AvatarImage src={instance.profilePicUrl} alt={instance.name} />
                   </Avatar>
