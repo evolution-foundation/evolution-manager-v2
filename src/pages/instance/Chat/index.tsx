@@ -23,6 +23,11 @@ import { Messages } from "./messages";
 
 const formatJid = (remoteJid: string): string => remoteJid.split("@")[0];
 
+// A single chat without `remoteJid` (e.g. built from a stored message whose key had no sender)
+// made `c.remoteJid.includes(...)` throw inside `visibleChats` and took down the whole chat view
+// ("Cannot read properties of null (reading 'includes')"). Such chats are dropped at the source.
+const withJid = (list: ChatType[]): ChatType[] => list.filter((c) => !!c?.remoteJid);
+
 type ChatKind = "contacts" | "groups";
 
 function Chat() {
@@ -40,10 +45,10 @@ function Chat() {
   const { data: chats } = useFindChats({ instanceName: instance?.name });
 
   const allChats = useMemo(() => {
-    if (!chats) return realtimeChats;
+    if (!chats) return withJid(realtimeChats);
     const map = new Map<string, ChatType>();
-    chats.forEach((c) => map.set(c.remoteJid, c));
-    realtimeChats.forEach((c) => {
+    withJid(chats).forEach((c) => map.set(c.remoteJid, c));
+    withJid(realtimeChats).forEach((c) => {
       const existing = map.get(c.remoteJid);
       map.set(c.remoteJid, existing ? { ...existing, ...c } : c);
     });
