@@ -33,7 +33,9 @@ export function InstanceCard({ instance, isDeleting, onDelete }: InstanceCardPro
   const canTest = instance.connectionStatus === "open";
 
   return (
-    <Card className="group relative overflow-hidden border-sidebar-border bg-sidebar transition-all duration-300 hover:bg-sidebar-accent/30 hover:shadow-lg hover:shadow-black/10">
+    // `gap-0 py-0`: the design-system Card adds `py-6 gap-6` by default, while every section of this
+    // card brings its own padding, so the card had an empty band above the header and below the actions.
+    <Card className="group relative gap-0 overflow-hidden border-sidebar-border bg-sidebar py-0 transition-all duration-300 hover:bg-sidebar-accent/30 hover:shadow-lg hover:shadow-black/10">
       <CardContent className="p-0">
         <button
           type="button"
