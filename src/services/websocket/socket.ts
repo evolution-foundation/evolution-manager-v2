@@ -16,6 +16,10 @@ export interface WebSocketConnection {
 // stay off for that server until the page is reloaded.
 const unavailableServers = new Set<string>();
 
+// Servers whose socket connected at least once in this page. For them a failed connection is an
+// outage, not a missing websocket: socket.io keeps reconnecting on its own.
+const connectedServers = new Set<string>();
+
 const inertConnection: WebSocketConnection = {
   on: () => {},
   off: () => {},
@@ -47,6 +51,7 @@ export const connectSocket = (serverUrl: string): WebSocketConnection => {
 
   // Set up connection event handlers
   socket.on("connect", () => {
+    connectedServers.add(serverUrl);
     console.log(`✅ WebSocket connected to ${serverUrl}`);
   });
 
@@ -55,11 +60,14 @@ export const connectSocket = (serverUrl: string): WebSocketConnection => {
   });
 
   socket.on("connect_error", (error) => {
+    if (connectedServers.has(serverUrl)) return;
     unavailableServers.add(serverUrl);
     socket.io.reconnection(false);
     socket.disconnect();
     activeSockets.delete(serverUrl);
-    console.warn(`WebSocket not available at ${serverUrl} (${error.message}). Live updates are off until the page is reloaded; they need WEBSOCKET_ENABLED=true on the server.`);
+    console.warn(
+      `WebSocket could not connect to ${serverUrl} (${error.message}). Live updates are off until the page is reloaded. Possible causes: WEBSOCKET_ENABLED is not true on the server, the server rejected this client (see WEBSOCKET_ALLOWED_HOSTS), or a network or proxy problem.`,
+    );
   });
 
   socket.on("reconnect", (attemptNumber) => {
