@@ -299,7 +299,10 @@
         },
         "pairingCode": {
           "label": "Generar Código de Emparejamiento",
-          "title": "Emparejar con WhatsApp"
+          "title": "Emparejar con WhatsApp",
+          "rotates": "Este código se reemplaza por uno nuevo al poco tiempo. Use siempre el que ve aquí en este momento.",
+          "failed": "No se pudo obtener un código de emparejamiento. Cierre esta ventana y vuelva a intentarlo.",
+          "refreshFailed": "No se pudo actualizar este código y puede haber caducado. Si el teléfono lo rechaza, cierre esta ventana y vuelva a intentarlo."
         },
         "restart": "Reiniciar",
         "disconnect": "Desconectar",
