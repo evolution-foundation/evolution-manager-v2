@@ -1,4 +1,5 @@
 import { zodResolver } from "@hookform/resolvers/zod";
+import { useEffect, useRef } from "react";
 import { useForm, FormProvider } from "react-hook-form";
 import { useTranslation } from "react-i18next";
 import { toast } from "react-toastify";
@@ -66,6 +67,20 @@ function NewInstance({ resetTable, open, onOpenChange }: { resetTable: () => voi
   });
 
   const integrationSelected = form.watch("integration");
+  const isCloudApi = integrationSelected === "WHATSAPP-BUSINESS";
+
+  // The token field starts with a generated instance token. A Cloud API instance needs Meta's
+  // access token there instead, so the generated value is cleared when switching to it and put
+  // back when switching away. A token typed by the user is left alone.
+  const generatedToken = useRef(form.getValues("token"));
+  useEffect(() => {
+    const current = form.getValues("token") ?? "";
+    if (isCloudApi) {
+      if (current === generatedToken.current) form.setValue("token", "");
+    } else if (!current) {
+      form.setValue("token", generatedToken.current);
+    }
+  }, [isCloudApi, form]);
 
   const onSubmit = async (data: z.infer<typeof FormSchema>) => {
     try {
@@ -91,10 +106,11 @@ function NewInstance({ resetTable, open, onOpenChange }: { resetTable: () => voi
   };
 
   const onReset = () => {
+    generatedToken.current = uuidv4().replace("-", "").toLocaleUpperCase();
     form.reset({
       name: "",
       integration: "WHATSAPP-BAILEYS",
-      token: uuidv4().replace("-", "").toLocaleUpperCase(),
+      token: generatedToken.current,
       number: "",
       businessId: "",
     });
@@ -125,16 +141,23 @@ function NewInstance({ resetTable, open, onOpenChange }: { resetTable: () => voi
               <Input />
             </FormInput>
             <FormSelect name="integration" label={t("instance.form.integration.label")} options={options} />
-            <FormInput required name="token" label={t("instance.form.token")}>
-              <Input />
+            <FormInput required name="token" label={isCloudApi ? t("instance.form.cloudApi.token.label") : t("instance.form.token")}>
+              <Input placeholder={isCloudApi ? t("instance.form.cloudApi.token.placeholder") : undefined} />
             </FormInput>
-            <FormInput name="number" label={t("instance.form.number")}>
-              <Input type="tel" />
+            {isCloudApi && <p className="-mt-2 text-xs text-muted-foreground">{t("instance.form.cloudApi.token.hint")}</p>}
+            {/* For the Cloud API, `number` is Meta's phone number ID: the API requires it, builds every
+                Graph call with it and matches incoming webhooks to the instance by it. */}
+            <FormInput required={isCloudApi} name="number" label={isCloudApi ? t("instance.form.cloudApi.number.label") : t("instance.form.number")}>
+              <Input type={isCloudApi ? "text" : "tel"} placeholder={isCloudApi ? t("instance.form.cloudApi.number.placeholder") : undefined} />
             </FormInput>
-            {integrationSelected === "WHATSAPP-BUSINESS" && (
-              <FormInput required name="businessId" label={t("instance.form.businessId")}>
-                <Input />
-              </FormInput>
+            {isCloudApi && (
+              <>
+                <p className="-mt-2 text-xs text-muted-foreground">{t("instance.form.cloudApi.number.hint")}</p>
+                <FormInput required name="businessId" label={t("instance.form.cloudApi.businessId.label")}>
+                  <Input placeholder={t("instance.form.cloudApi.businessId.placeholder")} />
+                </FormInput>
+                <p className="-mt-2 text-xs text-muted-foreground">{t("instance.form.cloudApi.businessId.hint")}</p>
+              </>
             )}
             {integrationSelected === "EVOHUB" && (
               <EvoHubConnect instanceName={form.watch("name")} onConnected={onAfterEvoHubConnected} />
