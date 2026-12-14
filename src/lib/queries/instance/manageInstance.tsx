@@ -22,7 +22,7 @@ const restart = async (instanceName: string) => {
  * (POST /instance/refreshProfile/:instanceName). Servers without that route answer 404.
  */
 const refreshProfile = async (instanceName: string) => {
-  const response = await api.post(`/instance/refreshProfile/${instanceName}`);
+  const response = await api.post(`/instance/refreshProfile/${encodeURIComponent(instanceName)}`);
   return response.data;
 };
 
@@ -98,12 +98,10 @@ export function useManageInstance() {
   const createInstanceMutation = useManageMutation(go ? go.createInstance : createInstance, {
     invalidateKeys: [["instance", "fetchInstances"]],
   });
-  // The Go provider has no such route: nothing to ask, the caller just reloads.
+  // The Go provider has no such route: nothing to ask, the caller just reloads. The caller reloads the instance itself,
+  // so only the list is invalidated here.
   const refreshProfileMutation = useManageMutation(go ? async () => null : refreshProfile, {
-    invalidateKeys: [
-      ["instance", "fetchInstance"],
-      ["instance", "fetchInstances"],
-    ],
+    invalidateKeys: [["instance", "fetchInstances"]],
   });
 
   return {

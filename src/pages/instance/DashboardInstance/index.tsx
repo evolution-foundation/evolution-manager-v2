@@ -5,7 +5,7 @@ import { Button } from "@evoapi/design-system/button";
 import { Card, CardContent, CardFooter, CardHeader, CardTitle } from "@evoapi/design-system/card";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTrigger } from "@/components/ui/dialog";
 import { CircleUser, LogOut, MessageCircle, Power, QrCode, RefreshCw, Send, UsersRound } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import QRCode from "react-qr-code";
 
@@ -52,12 +52,17 @@ function DashboardInstance() {
   // The instance stores its profile name and picture only when it connects: Refresh asks WhatsApp or Meta for them
   // first. When the server cannot answer (a version without the route, a time-out), the stored values stay and are
   // reloaded, as before.
+  const refreshingProfile = useRef(false);
   const refreshOwnProfile = async () => {
-    if (!instance || !canRefreshProfile(instance, isGo)) return;
+    // One request at a time: a second click while it runs only reloads.
+    if (!instance || !canRefreshProfile(instance, isGo) || refreshingProfile.current) return;
+    refreshingProfile.current = true;
     try {
       await refreshProfile(instance.name);
     } catch (error) {
       console.warn("Profile refresh not available:", error);
+    } finally {
+      refreshingProfile.current = false;
     }
   };
 
