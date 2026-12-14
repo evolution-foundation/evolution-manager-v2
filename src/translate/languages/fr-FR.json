@@ -129,11 +129,13 @@
         "done": "Supprimée",
         "failed": "Impossible de confirmer la suppression",
         "step1": "Se déconnecter de WhatsApp",
+        "step1Failed": "Impossible de se déconnecter de WhatsApp ; l'instance est supprimée quand même. Si le téléphone l'affiche encore dans Appareils connectés, retirez-la là.",
         "step2": "Supprimer l'instance",
         "step3": "Attendre que le serveur termine de la supprimer",
         "doneMessage": "Supprimée (100 %). Le serveur ne renvoie plus cette instance.",
         "doneDetail": "Sa session WhatsApp, les discussions, contacts et messages enregistrés pour elle, ainsi que ses paramètres et intégrations ont été supprimés avec elle.",
         "failedMessage": "Après 15 secondes, le serveur renvoie toujours cette instance. Elle n'a peut-être pas été supprimée : vérifiez la liste avant de la recréer.",
+        "uncheckedMessage": "Impossible de demander au serveur si l'instance a disparu : vérifiez la liste avant de la recréer.",
         "close": "Fermer"
       }
     }

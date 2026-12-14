@@ -8,7 +8,7 @@ import {
 } from "@evoapi/design-system/dropdown-menu";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@evoapi/design-system/skeleton";
-import { Check, ChevronsUpDown, Circle, Layers, Loader2, Plus, RefreshCw, Trash2, X } from "lucide-react";
+import { AlertTriangle, Check, ChevronsUpDown, Circle, Layers, Loader2, Plus, RefreshCw, Trash2, X } from "lucide-react";
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "react-toastify";
@@ -31,8 +31,10 @@ function Dashboard() {
   const [deleteConfirmText, setDeleteConfirmText] = useState("");
   const [deletingName, setDeletingName] = useState<string | null>(null);
   // Deletion progress: 0 not started, 1 logging out, 2 deleting, 3 waiting for the server,
-  // 4 done, -1 the server still returns the instance.
+  // 4 done, -1 not confirmed (the server still returns the instance, or no poll got an answer).
   const [deleteStep, setDeleteStep] = useState(0);
+  const [logoutFailed, setLogoutFailed] = useState(false);
+  const [deleteUnchecked, setDeleteUnchecked] = useState(false);
   const [hiddenIds, setHiddenIds] = useState<string[]>([]);
   const [nameSearch, setNameSearch] = useState("");
   const [searchStatus, setSearchStatus] = useState("all");
@@ -62,28 +64,39 @@ function Dashboard() {
     const name = deleteTarget.name;
     const id = deleteTarget.id;
     setDeletingName(name);
+    setLogoutFailed(false);
+    setDeleteUnchecked(false);
+    // Hidden as soon as the deletion starts, and shown again in `finally` unless the server stopped returning it.
+    setHiddenIds((ids) => [...ids, id]);
     try {
       setDeleteStep(1);
       try {
         await logout(name);
       } catch (error) {
+        // The deletion goes on (the API logs out again and removes the session), but the step is not shown as done.
         console.error("Error logout:", error);
+        setLogoutFailed(true);
       }
 
       setDeleteStep(2);
       await deleteInstance(name);
 
+      // Poll for 15 seconds at most, whatever each request takes. A failed poll says nothing about
+      // the instance, so only lists from successful polls count.
       setDeleteStep(3);
-      setHiddenIds((ids) => [...ids, id]);
+      const deadline = Date.now() + 15_000;
       let gone = false;
-      for (let i = 0; i < 20 && !gone; i++) {
+      let checked = false;
+      while (!gone && Date.now() < deadline) {
         await new Promise((resolve) => setTimeout(resolve, 750));
-        const { data } = await refetch();
-        gone = !!data && !data.some((inst) => inst.id === id);
+        const result = await refetch();
+        if (result.isError || !Array.isArray(result.data)) continue;
+        checked = true;
+        gone = !result.data.some((inst) => inst.id === id);
       }
-      setHiddenIds((ids) => ids.filter((x) => x !== id));
 
-      // 15 seconds and the server still returns it: it may not have been deleted, so it is shown again.
+      // Not confirmed: either the server still returns it (it may not have been deleted) or no poll got an answer.
+      setDeleteUnchecked(!gone && !checked);
       setDeleteStep(gone ? 4 : -1);
     } catch (error: unknown) {
       console.error("Error instance delete:", error);
@@ -91,6 +104,7 @@ function Dashboard() {
       toast.error(message);
       setDeleteStep(0);
     } finally {
+      setHiddenIds((ids) => ids.filter((x) => x !== id));
       setDeletingName(null);
     }
   };
@@ -228,7 +242,7 @@ function Dashboard() {
               </DialogFooter>
             </>
           ) : (
-            <DeleteProgress step={deleteStep} onClose={closeDeleteModal} />
+            <DeleteProgress step={deleteStep} logoutFailed={logoutFailed} unchecked={deleteUnchecked} onClose={closeDeleteModal} />
           )}
         </DialogContent>
       </Dialog>
@@ -237,7 +251,7 @@ function Dashboard() {
 }
 
 /** Progress of an instance deletion: bar, percentage and steps, then what was removed (or that it was not). */
-function DeleteProgress({ step, onClose }: { step: number; onClose: () => void }) {
+function DeleteProgress({ step, logoutFailed = false, unchecked = false, onClose }: { step: number; logoutFailed?: boolean; unchecked?: boolean; onClose: () => void }) {
   const { t } = useTranslation();
   const failed = step === -1;
   const percent = failed ? 75 : step * 25;
@@ -258,12 +272,16 @@ function DeleteProgress({ step, onClose }: { step: number; onClose: () => void }
       <ul className="space-y-2 text-sm">
         {steps.map((label, index) => {
           const n = index + 1;
-          const done = reached > n || step === 4;
+          // A failed logout is not shown as done: the deletion goes on, but that step did not happen.
+          const skipped = n === 1 && logoutFailed && reached > 1;
+          const done = !skipped && (reached > n || step === 4);
           const stepFailed = failed && n === 3;
-          const current = !done && !stepFailed && reached === n;
+          const current = !done && !skipped && !stepFailed && reached === n;
           return (
-            <li key={label} className={`flex items-center gap-2 ${done || current || stepFailed ? "" : "text-muted-foreground"}`}>
-              {done ? (
+            <li key={label} className={`flex items-center gap-2 ${done || current || stepFailed || skipped ? "" : "text-muted-foreground"}`}>
+              {skipped ? (
+                <AlertTriangle className="h-4 w-4 shrink-0 text-amber-500" />
+              ) : done ? (
                 <Check className="h-4 w-4 shrink-0 text-green-500" />
               ) : stepFailed ? (
                 <X className="h-4 w-4 shrink-0 text-red-500" />
@@ -272,7 +290,7 @@ function DeleteProgress({ step, onClose }: { step: number; onClose: () => void }
               ) : (
                 <Circle className="h-4 w-4 shrink-0" />
               )}
-              <span>{label}</span>
+              <span>{skipped ? t("modal.delete.progress.step1Failed") : label}</span>
             </li>
           );
         })}
@@ -284,7 +302,7 @@ function DeleteProgress({ step, onClose }: { step: number; onClose: () => void }
           <p className="text-sm text-muted-foreground">{t("modal.delete.progress.doneDetail")}</p>
         </>
       )}
-      {failed && <p className="text-sm text-red-500">{t("modal.delete.progress.failedMessage")}</p>}
+      {failed && <p className="text-sm text-red-500">{unchecked ? t("modal.delete.progress.uncheckedMessage") : t("modal.delete.progress.failedMessage")}</p>}
 
       {/* No automatic close: the result stays on screen until it is dismissed. */}
       {(step === 4 || failed) && (

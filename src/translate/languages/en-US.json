@@ -129,11 +129,13 @@
         "done": "Deleted",
         "failed": "Could not confirm the deletion",
         "step1": "Disconnect from WhatsApp",
+        "step1Failed": "Could not disconnect from WhatsApp; the instance is deleted anyway. If the phone still lists it under Linked devices, remove it there.",
         "step2": "Delete the instance",
         "step3": "Wait for the server to finish removing it",
         "doneMessage": "Deleted (100%). The server no longer returns this instance.",
         "doneDetail": "Its WhatsApp session, the chats, contacts and messages stored for it, and its settings and integrations were removed with it.",
         "failedMessage": "After 15 seconds the server still returns this instance. It may not have been deleted: check the list before creating it again.",
+        "uncheckedMessage": "The server could not be asked whether the instance is gone: check the list before creating it again.",
         "close": "Close"
       }
     }

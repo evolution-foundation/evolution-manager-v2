@@ -129,11 +129,13 @@
         "done": "Eliminada",
         "failed": "No se pudo confirmar el borrado",
         "step1": "Desconectar de WhatsApp",
+        "step1Failed": "No se pudo desconectar de WhatsApp; la instancia se elimina igualmente. Si el teléfono aún la muestra en Dispositivos vinculados, quítela allí.",
         "step2": "Eliminar la instancia",
         "step3": "Esperar a que el servidor termine de borrarla",
         "doneMessage": "Eliminada (100 %). El servidor ya no devuelve esta instancia.",
         "doneDetail": "Con ella se borraron su sesión de WhatsApp, los chats, contactos y mensajes guardados de ella, y sus ajustes e integraciones.",
         "failedMessage": "Pasaron 15 segundos y el servidor todavía devuelve esta instancia. Puede que no se haya borrado: revise la lista antes de volver a crearla.",
+        "uncheckedMessage": "No se pudo consultar al servidor si la instancia ya no existe: revise la lista antes de volver a crearla.",
         "close": "Cerrar"
       }
     }
