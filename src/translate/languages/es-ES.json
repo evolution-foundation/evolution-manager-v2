@@ -3,6 +3,11 @@
     "title": "Instancias",
     "search": "Buscar",
     "status": "Estado",
+    "sort": {
+      "title": "Ordenar",
+      "name": "Por nombre (A-Z)",
+      "recent": "Más recientes primero"
+    },
     "settings": "Configuraciones",
     "instancesNotFound": "No se encontraron instancias",
     "subtitle": "Administre sus instancias de WhatsApp",

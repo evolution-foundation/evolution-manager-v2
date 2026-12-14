@@ -3,6 +3,11 @@
     "title": "Instances",
     "search": "Search",
     "status": "Status",
+    "sort": {
+      "title": "Sort",
+      "name": "By name (A-Z)",
+      "recent": "Newest first"
+    },
     "settings": "Settings",
     "instancesNotFound": "No instances found",
     "subtitle": "Manage your WhatsApp instances",

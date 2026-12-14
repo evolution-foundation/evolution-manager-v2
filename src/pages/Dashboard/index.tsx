@@ -8,7 +8,7 @@ import {
 } from "@evoapi/design-system/dropdown-menu";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@evoapi/design-system/skeleton";
-import { ChevronsUpDown, Layers, Plus, RefreshCw, Trash2 } from "lucide-react";
+import { ArrowDownAZ, ChevronsUpDown, Layers, Plus, RefreshCw, Trash2 } from "lucide-react";
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "react-toastify";
@@ -23,6 +23,19 @@ import { Instance } from "@/types/evolution.types";
 
 import { NewInstance } from "./NewInstance";
 
+type SortBy = "name" | "recent";
+
+// The chosen order is kept in the browser, so the list keeps it across visits.
+const SORT_STORAGE_KEY = "dashboardInstanceSort";
+
+const readSortBy = (): SortBy => {
+  try {
+    return localStorage.getItem(SORT_STORAGE_KEY) === "recent" ? "recent" : "name";
+  } catch {
+    return "name";
+  }
+};
+
 function Dashboard() {
   const { t } = useTranslation();
 
@@ -32,6 +45,16 @@ function Dashboard() {
   const [deletingName, setDeletingName] = useState<string | null>(null);
   const [nameSearch, setNameSearch] = useState("");
   const [searchStatus, setSearchStatus] = useState("all");
+  const [sortBy, setSortBy] = useState<SortBy>(readSortBy);
+
+  const changeSort = (value: SortBy) => {
+    setSortBy(value);
+    try {
+      localStorage.setItem(SORT_STORAGE_KEY, value);
+    } catch {
+      // Without storage the order still applies; it is just not remembered.
+    }
+  };
 
   const { deleteInstance, logout } = useManageInstance();
   const { data: instances, isLoading, refetch } = useFetchInstances();
@@ -75,15 +98,27 @@ function Dashboard() {
       list = list.filter((i) => i.connectionStatus === searchStatus);
     }
     const q = nameSearch.trim().toLowerCase();
-    if (!q) return list;
-    return list.filter((i) => i.name.toLowerCase().includes(q) || (i.profileName && i.profileName.toLowerCase().includes(q)));
-  }, [instances, nameSearch, searchStatus]);
+    if (q) {
+      list = list.filter((i) => i.name.toLowerCase().includes(q) || (i.profileName && i.profileName.toLowerCase().includes(q)));
+    }
+    // By instance name: `numeric` puts "2" before "10", `base` ignores case and accents.
+    const byName = (a: Instance, b: Instance) => a.name.localeCompare(b.name, undefined, { numeric: true, sensitivity: "base" });
+    if (sortBy === "recent") {
+      return [...list].sort((a, b) => (b.createdAt ?? "").localeCompare(a.createdAt ?? "") || byName(a, b));
+    }
+    return [...list].sort(byName);
+  }, [instances, nameSearch, searchStatus, sortBy]);
 
   const instanceStatuses = [
     { value: "all", label: t("status.all") },
     { value: "close", label: t("status.closed") },
     { value: "connecting", label: t("status.connecting") },
     { value: "open", label: t("status.open") },
+  ];
+
+  const sortOptions: { value: SortBy; label: string }[] = [
+    { value: "name", label: t("dashboard.sort.name") },
+    { value: "recent", label: t("dashboard.sort.recent") },
   ];
 
   const totalCount = filteredInstances.length;
@@ -110,7 +145,28 @@ function Dashboard() {
           },
         ]}
       >
-        <div className="flex items-center justify-end">
+        <div className="flex items-center justify-end gap-2">
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button variant="secondary" size="sm">
+                <ArrowDownAZ className="mr-2 h-4 w-4" />
+                {t("dashboard.sort.title")}
+                <ChevronsUpDown className="ml-2 h-4 w-4" />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end">
+              {sortOptions.map((s) => (
+                <DropdownMenuCheckboxItem
+                  key={s.value}
+                  checked={sortBy === s.value}
+                  onCheckedChange={(checked) => {
+                    if (checked) changeSort(s.value);
+                  }}>
+                  {s.label}
+                </DropdownMenuCheckboxItem>
+              ))}
+            </DropdownMenuContent>
+          </DropdownMenu>
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button variant="secondary" size="sm">
