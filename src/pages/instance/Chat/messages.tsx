@@ -132,31 +132,42 @@ const getSenderColor = (key: string): string => {
 const adOfMessage = (message: Message) => message.contextInfo?.externalAdReply || message.message?.extendedTextMessage?.contextInfo?.externalAdReply || message.message?.contextInfo?.externalAdReply;
 
 // The ad data comes inside the message, so only web URLs are used as link or image.
-const webUrl = (url: unknown, protocols: string[]): string | undefined => {
+const webUrl = (url: unknown, protocols: string[]): URL | undefined => {
   if (typeof url !== "string") return undefined;
   try {
-    return protocols.includes(new URL(url).protocol) ? url : undefined;
+    const parsed = new URL(url);
+    return protocols.includes(parsed.protocol) ? parsed : undefined;
   } catch {
     return undefined;
   }
 };
 
-// Which network the ad ran on, as WhatsApp decides it: the conversion app the message names, else
-// the ad link (fb.me / facebook.com, instagram.com).
-const adNetwork = (message: Message, ad: any): "instagram" | "facebook" | undefined => {
-  const url = String(ad?.sourceUrl || "");
-  const hints = [
-    message.contextInfo?.entryPointConversionApp,
-    message.message?.extendedTextMessage?.contextInfo?.entryPointConversionApp,
-    ad?.sourceApp,
-    /instagram\.com|instagr\.am/i.test(url) ? "instagram" : undefined,
-    /(^|\/\/|\.)(fb\.me|facebook\.com|fb\.com)\b/i.test(url) ? "facebook" : undefined,
-  ]
-    .filter(Boolean)
-    .map((hint) => String(hint).toLowerCase());
-  if (hints.some((hint) => hint.includes("instagram"))) return "instagram";
-  if (hints.some((hint) => hint.includes("facebook") || hint === "fb")) return "facebook";
+// `host` is one of the domains or a subdomain of one (so `facebook.com.example.net` is not Facebook).
+const isDomain = (host: string, domains: string[]) => domains.some((domain) => host === domain || host.endsWith(`.${domain}`));
+
+// Ad thumbnails are served by Meta's CDNs. An image from any other host is not loaded: the URL comes
+// from the sender, and loading it would tell that host who opened the conversation.
+const AD_IMAGE_HOSTS = ["fbcdn.net", "fbsbx.com", "cdninstagram.com", "whatsapp.net"];
+
+const networkOfHint = (hint: unknown): "instagram" | "facebook" | undefined => {
+  const value = typeof hint === "string" ? hint.toLowerCase() : "";
+  if (value.includes("instagram")) return "instagram";
+  if (value.includes("facebook") || value === "fb") return "facebook";
   return undefined;
+};
+
+// Which network the ad ran on, as WhatsApp decides it, in order: the conversion app the message
+// names, the ad's source app, then the host of the ad link (fb.me / facebook.com, instagram.com).
+const adNetwork = (message: Message, ad: any, link?: URL): "instagram" | "facebook" | undefined => {
+  const host = link?.hostname.toLowerCase() ?? "";
+  const fromLink = isDomain(host, ["instagram.com", "instagr.am"]) ? "instagram" : isDomain(host, ["facebook.com", "fb.com", "fb.me"]) ? "facebook" : undefined;
+  return (
+    networkOfHint(message.contextInfo?.entryPointConversionApp) ??
+    networkOfHint(message.message?.extendedTextMessage?.contextInfo?.entryPointConversionApp) ??
+    networkOfHint(message.message?.contextInfo?.entryPointConversionApp) ??
+    networkOfHint(ad?.sourceApp) ??
+    fromLink
+  );
 };
 
 const NetworkLogo = ({ network }: { network: "instagram" | "facebook" }) =>
@@ -174,14 +185,18 @@ const NetworkLogo = ({ network }: { network: "instagram" | "facebook" }) =>
 // title, one line of text, link), and then the message itself (rendered by the bubble).
 const AdReferralCard = ({ message }: { message: Message }) => {
   const { t } = useTranslation();
-  const [imageFailed, setImageFailed] = useState(false);
+  // The URL of the image that failed, so a different thumbnail is tried again.
+  const [failedImage, setFailedImage] = useState<string | null>(null);
   const ad = adOfMessage(message);
-  if (!ad || !(ad.sourceUrl || ad.title || ad.body)) return null;
+  const link = webUrl(ad?.sourceUrl, ["http:", "https:"]);
+  const thumbnail = webUrl(ad?.thumbnailUrl, ["https:"]);
+  const image = thumbnail && isDomain(thumbnail.hostname.toLowerCase(), AD_IMAGE_HOSTS) && thumbnail.href !== failedImage ? thumbnail.href : undefined;
+  const title = typeof ad?.title === "string" ? ad.title : "";
+  const body = typeof ad?.body === "string" ? ad.body : "";
+  if (!ad || !(link || image || title || body)) return null;
 
-  const link = webUrl(ad.sourceUrl, ["http:", "https:"]);
-  const image = imageFailed ? undefined : webUrl(ad.thumbnailUrl, ["https:"]);
-  const network = adNetwork(message, ad);
-  const domain = link ? new URL(link).hostname.replace(/^www\./, "") : "";
+  const network = adNetwork(message, ad, link);
+  const domain = link ? link.hostname.replace(/^www\./, "") : "";
 
   return (
     <div className="mb-2 space-y-1.5">
@@ -192,7 +207,8 @@ const AdReferralCard = ({ message }: { message: Message }) => {
         {image && (
           // Whole image, not cropped: the Cloud API sends a square thumbnail.
           <div className="relative">
-            <img src={image} alt="" className="block h-auto max-h-80 w-full bg-muted object-contain" onError={() => setImageFailed(true)} />
+            {/* `key`: a new thumbnail gets a new element, so a late error of the old one cannot hide it. */}
+            <img key={image} src={image} alt="" referrerPolicy="no-referrer" className="block h-auto max-h-80 w-full bg-muted object-contain" onError={() => setFailedImage(image)} />
             {network && (
               <span className="absolute bottom-2 right-2 rounded-full bg-white p-1 shadow">
                 <NetworkLogo network={network} />
@@ -201,12 +217,12 @@ const AdReferralCard = ({ message }: { message: Message }) => {
           </div>
         )}
         <div className="space-y-0.5 px-3 py-2">
-          {ad.title && <p className="text-sm font-semibold leading-snug">{ad.title}</p>}
-          {ad.body && <p className="line-clamp-1 text-xs text-muted-foreground">{ad.body}</p>}
+          {title && <p className="text-sm font-semibold leading-snug">{title}</p>}
+          {body && <p className="line-clamp-1 text-xs text-muted-foreground">{body}</p>}
           {(link || network) && (
             <div className="flex items-center justify-between gap-2 pt-1">
               {link ? (
-                <a href={link} target="_blank" rel="noopener noreferrer" title={t("chat.ad.open")} className="inline-flex items-center gap-1 text-xs text-muted-foreground hover:underline">
+                <a href={link.href} target="_blank" rel="noopener noreferrer" title={t("chat.ad.open")} className="inline-flex items-center gap-1 text-xs text-muted-foreground hover:underline">
                   <Link2 className="h-3.5 w-3.5" /> {domain}
                 </a>
               ) : (
