@@ -7,6 +7,7 @@ import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router-dom";
 
 import { TestInteractiveModal } from "@/components/test-interactive-modal";
+import { TooltipWrapper } from "@/components/ui/tooltip";
 
 import { Instance } from "@/types/evolution.types";
 
@@ -96,24 +97,32 @@ export function InstanceCard({ instance, isDeleting, onDelete }: InstanceCardPro
             {t("dashboard.settings")}
           </Button>
           <div className="w-px bg-sidebar-border" />
-          <Button
-            variant="ghost"
-            className="h-12 rounded-none px-4 text-muted-foreground hover:bg-accent hover:text-foreground disabled:opacity-40"
-            disabled={!canTest}
-            title={canTest ? t("testInteractive.title") : t("testInteractive.requiresOpen")}
-            onClick={() => setTestOpen(true)}
-          >
-            <FlaskConical className="h-4 w-4" />
-          </Button>
+          <TooltipWrapper content={canTest ? t("testInteractive.title") : t("testInteractive.requiresOpen")}>
+            {/* A disabled button fires no pointer events, so the tooltip hangs from this wrapper: it
+                also has to show why the button is disabled. */}
+            <span className="flex" tabIndex={canTest ? -1 : 0}>
+              <Button
+                variant="ghost"
+                className="h-12 rounded-none px-4 text-muted-foreground hover:bg-accent hover:text-foreground disabled:opacity-40"
+                style={canTest ? undefined : { pointerEvents: "none" }}
+                disabled={!canTest}
+                aria-label={t("testInteractive.title")}
+                onClick={() => setTestOpen(true)}>
+                <FlaskConical className="h-4 w-4" />
+              </Button>
+            </span>
+          </TooltipWrapper>
           <div className="w-px bg-sidebar-border" />
-          <Button
-            variant="ghost"
-            className="h-12 rounded-none px-4 text-red-500 hover:bg-red-500/10 hover:text-red-400"
-            disabled={isDeleting}
-            onClick={() => onDelete(instance)}
-          >
-            <Trash2 className="h-4 w-4" />
-          </Button>
+          <TooltipWrapper content={t("button.delete")}>
+            <Button
+              variant="ghost"
+              className="h-12 rounded-none px-4 text-red-500 hover:bg-red-500/10 hover:text-red-400"
+              disabled={isDeleting}
+              aria-label={t("button.delete")}
+              onClick={() => onDelete(instance)}>
+              <Trash2 className="h-4 w-4" />
+            </Button>
+          </TooltipWrapper>
         </div>
       </CardContent>
 

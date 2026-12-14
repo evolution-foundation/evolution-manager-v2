@@ -28,6 +28,7 @@
     "number": "Recipient number",
     "numberHint": "With country/area code, digits only (e.g. 5511999999999)",
     "payload": "JSON payload (editable)",
+    "resetPayload": "Reset example",
     "send": "Send",
     "sending": "Sending...",
     "requiresOpen": "Available only when the instance is connected",
