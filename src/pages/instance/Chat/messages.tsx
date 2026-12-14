@@ -151,6 +151,7 @@ const getMessageText = (messageObj: any): string => {
 
 // Component to render different message types based on messageType
 const MessageContent = ({ message }: { message: Message }) => {
+  const { t } = useTranslation();
   const messageType = message.messageType as string;
 
   switch (messageType) {
@@ -287,18 +288,85 @@ const MessageContent = ({ message }: { message: Message }) => {
     case "stickerMessage":
       return <img src={message.message.mediaUrl} alt="Sticker" className="max-w-32 max-h-32 object-contain" />;
 
-    default:
-      // Fallback for unknown message types
+    // Messages with buttons (e.g. `sendButtons`) carry no plain text: header, body, footer and
+    // buttons live in their own nodes, and the button labels inside `buttonParamsJson`.
+    case "interactiveMessage":
+    case "templateMessage": {
+      const node = message.message.interactiveMessage ?? message.message.templateMessage?.interactiveMessageTemplate;
+
+      if (!node) {
+        // The Cloud API channel stores the user's tap on a reply button or list row as an
+        // `interactiveMessage` that only holds `conversation` (the chosen title).
+        const chosen = message.message.conversation;
+        // Every case must return an element: a `break` would make the component return undefined.
+        return chosen ? <ButtonReply text={chosen} /> : <UnknownMessage messageType={messageType} payload={message.message} />;
+      }
+
+      const buttons = node.nativeFlowMessage?.buttons ?? [];
+
+      // Colors are inherited from the bubble (`border-current`, `opacity-*`): muted colors were
+      // unreadable on the outgoing (primary) bubble.
       return (
-        <div className="text-xs text-muted-foreground bg-muted p-2 rounded max-w-xs">
-          <details>
-            <summary>Unknown message type: {messageType}</summary>
-            <pre className="mt-2 whitespace-pre-wrap break-all text-xs">{JSON.stringify(message.message, null, 2)}</pre>
-          </details>
+        <div className="flex flex-col gap-1.5">
+          {(node.header?.title || node.header?.text) && <p className="font-semibold">{node.header?.title ?? node.header?.text}</p>}
+          {node.body?.text && <p className="whitespace-pre-wrap">{withBold(node.body.text)}</p>}
+          {node.footer?.text && <p className="text-xs opacity-70">{node.footer.text}</p>}
+          {buttons.length > 0 && (
+            // The negative margins cancel the bubble padding so the separators run edge to edge, as in WhatsApp.
+            <div className="-mx-3 -mb-2 mt-1">
+              {buttons.map((button: any, i: number) => (
+                <div key={i} className="flex items-center justify-center gap-1.5 border-t border-current/20 px-3 py-2 font-medium">
+                  <span aria-hidden className="opacity-70">
+                    ↩
+                  </span>
+                  {buttonLabel(button) ?? t("chat.message.button")}
+                </div>
+              ))}
+            </div>
+          )}
         </div>
       );
+    }
+
+    // The user's answer after tapping one of those buttons (`buttonMessage` is how the Cloud API
+    // channel stores a tap on a template's quick-reply button, as `conversation`).
+    case "templateButtonReplyMessage":
+    case "buttonsResponseMessage":
+    case "interactiveResponseMessage":
+    case "buttonMessage": {
+      const reply =
+        message.message.templateButtonReplyMessage?.selectedDisplayText ??
+        message.message.buttonsResponseMessage?.selectedDisplayText ??
+        message.message.buttonsResponseMessage?.selectedButtonId ??
+        nativeFlowReply(message.message.interactiveResponseMessage) ??
+        message.message.conversation;
+
+      return reply ? <ButtonReply text={reply} /> : <UnknownMessage messageType={messageType} payload={message.message} />;
+    }
+
+    default:
+      // Fallback for unknown message types
+      return <UnknownMessage messageType={messageType} payload={message.message} />;
   }
 };
+
+const UnknownMessage = ({ messageType, payload }: { messageType: string; payload: unknown }) => (
+  <div className="text-xs text-muted-foreground bg-muted p-2 rounded max-w-xs">
+    <details>
+      <summary>Unknown message type: {messageType}</summary>
+      <pre className="mt-2 whitespace-pre-wrap break-all text-xs">{JSON.stringify(payload, null, 2)}</pre>
+    </details>
+  </div>
+);
+
+const ButtonReply = ({ text }: { text: string }) => (
+  <span className="inline-flex items-center gap-1.5">
+    <span aria-hidden className="opacity-70">
+      ↩
+    </span>
+    {text}
+  </span>
+);
 
 function Messages({ textareaRef, handleTextareaChange, textareaHeight, lastMessageRef, scrollToBottom }: MessagesProps) {
   const { t, i18n } = useTranslation();
@@ -685,3 +753,34 @@ function Messages({ textareaRef, handleTextareaChange, textareaHeight, lastMessa
 }
 
 export { Messages };
+
+/** The visible label of a native-flow button lives inside its `buttonParamsJson`. */
+function buttonLabel(button: any): string | undefined {
+  try {
+    const params = JSON.parse(button?.buttonParamsJson ?? "{}");
+    return params.display_text ?? params.title ?? button?.name;
+  } catch {
+    return button?.name;
+  }
+}
+
+/** What the user picked when the answer comes as a native-flow response. */
+function nativeFlowReply(interactiveResponseMessage: any): string | undefined {
+  const response = interactiveResponseMessage?.nativeFlowResponseMessage;
+  let params: any = {};
+
+  if (response?.paramsJson) {
+    try {
+      params = JSON.parse(response.paramsJson) ?? {};
+    } catch {
+      // Not valid JSON: fall back to the body text or the flow name.
+    }
+  }
+
+  return params.display_text ?? params.title ?? interactiveResponseMessage?.body?.text ?? params.id ?? response?.name;
+}
+
+/** WhatsApp marks bold with *asterisks*: render it bold instead of showing the asterisks. */
+function withBold(text: string) {
+  return text.split(/(\*[^*\n]+\*)/g).map((part, i) => (part.length > 2 && part.startsWith("*") && part.endsWith("*") ? <strong key={i}>{part.slice(1, -1)}</strong> : <span key={i}>{part}</span>));
+}

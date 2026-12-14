@@ -192,6 +192,9 @@
       "placeholder": "Type a message...",
       "send": "Send"
     },
+    "message": {
+      "button": "Button"
+    },
     "date": {
       "today": "Today",
       "yesterday": "Yesterday"
