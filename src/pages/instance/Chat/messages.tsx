@@ -11,6 +11,7 @@ import { useInstance } from "@/contexts/InstanceContext";
 
 import { useFindChat } from "@/lib/queries/chat/findChat";
 import { useFindMessages } from "@/lib/queries/chat/findMessages";
+import { useGetBase64FromMediaMessage } from "@/lib/queries/chat/getBase64FromMediaMessage";
 import { useSendMessage, useSendMedia } from "@/lib/queries/chat/sendMessage";
 import { getToken, TOKEN_ID } from "@/lib/queries/token";
 
@@ -149,6 +150,70 @@ const getMessageText = (messageObj: any): string => {
   return String(messageObj);
 };
 
+/**
+ * The file of an image, video or audio message. When the stored record has neither `base64` nor an
+ * S3 `mediaUrl`, there was nothing to show ("Image couldn't be loaded"): the file is now
+ * downloaded through `getBase64FromMediaMessage` when the message is displayed.
+ */
+const useMessageMedia = (message: Message, fallbackMimetype: string) => {
+  const { instance } = useInstance();
+  const base64 = message.message?.base64 as string | undefined;
+  const stored = base64 ? (base64.startsWith("data:") ? base64 : `data:${fallbackMimetype};base64,${base64}`) : (message.message?.mediaUrl as string | undefined);
+  const { data, isLoading } = useGetBase64FromMediaMessage({ instanceName: instance?.name, message, enabled: !stored });
+
+  if (stored) return { src: stored, loading: false };
+  if (data?.base64) return { src: `data:${(data.mimetype || fallbackMimetype).split(";")[0]};base64,${data.base64}`, loading: false };
+  return { src: undefined, loading: isLoading };
+};
+
+const MediaUnavailable = ({ kind, loading }: { kind: "image" | "video" | "audio"; loading: boolean }) => {
+  const { t } = useTranslation();
+  return (
+    <div className="max-w-xs rounded bg-muted p-3 text-center text-xs text-muted-foreground">
+      {loading ? (
+        <p>{t(`chat.mediaMessage.loading.${kind}`)}</p>
+      ) : (
+        <>
+          <p className="font-medium">{t(`chat.mediaMessage.unavailable.${kind}`)}</p>
+          <p className="mt-1">{t("chat.mediaMessage.unavailableHint")}</p>
+        </>
+      )}
+    </div>
+  );
+};
+
+const ImageMessage = ({ message }: { message: Message }) => {
+  const { src, loading } = useMessageMedia(message, "image/jpeg");
+  return (
+    <div className="flex flex-col gap-2">
+      {src ? (
+        <img src={src} alt="Image" className="rounded-lg max-w-full h-auto" style={{ maxWidth: "400px", maxHeight: "400px", objectFit: "contain" }} loading="lazy" />
+      ) : (
+        <MediaUnavailable kind="image" loading={loading} />
+      )}
+      {message.message.imageMessage?.caption && <p className="text-sm">{message.message.imageMessage.caption}</p>}
+    </div>
+  );
+};
+
+const VideoMessage = ({ message }: { message: Message }) => {
+  const { src, loading } = useMessageMedia(message, "video/mp4");
+  return (
+    <div className="flex flex-col gap-2">
+      {src ? <video src={src} controls className="rounded-lg max-w-full h-auto" style={{ maxWidth: "400px", maxHeight: "400px" }} /> : <MediaUnavailable kind="video" loading={loading} />}
+      {message.message.videoMessage?.caption && <p className="text-sm">{message.message.videoMessage.caption}</p>}
+    </div>
+  );
+};
+
+const AudioMessage = ({ message }: { message: Message }) => {
+  // Voice notes are OGG/Opus: the data URL takes the MIME type the API returns (or audio/ogg),
+  // not a fixed audio/mpeg.
+  const { src, loading } = useMessageMedia(message, "audio/ogg");
+  // Fixed width: the bubble is as wide as its content, so a `w-full` player collapsed to a line.
+  return src ? <audio controls src={src} className="block h-10" style={{ width: "280px", maxWidth: "100%" }} /> : <MediaUnavailable kind="audio" loading={loading} />;
+};
+
 // Component to render different message types based on messageType
 const MessageContent = ({ message }: { message: Message }) => {
   const messageType = message.messageType as string;
@@ -197,81 +262,15 @@ const MessageContent = ({ message }: { message: Message }) => {
     case "extendedTextMessage":
       return <span>{message.message.conversation ?? message.message.extendedTextMessage?.text}</span>;
 
+    // The file stored with the message (base64 or S3 `mediaUrl`), else downloaded through the API.
     case "imageMessage":
-      // Use base64 data or mediaUrl for images
-      const imageBase64 = message.message.base64 ? (message.message.base64.startsWith("data:") ? message.message.base64 : `data:image/jpeg;base64,${message.message.base64}`) : null;
-
-      const imageSrc = imageBase64 || message.message.mediaUrl;
-
-      return (
-        <div className="flex flex-col gap-2">
-          {imageSrc ? (
-            <img
-              src={imageSrc}
-              alt="Image"
-              className="rounded-lg max-w-full h-auto"
-              style={{
-                maxWidth: "400px",
-                maxHeight: "400px",
-                objectFit: "contain",
-              }}
-              loading="lazy"
-            />
-          ) : (
-            <div className="rounded bg-muted p-4 max-w-xs">
-              <p className="text-center text-muted-foreground">Image couldn't be loaded</p>
-              <p className="text-center text-xs text-muted-foreground mt-1">Missing base64 data and mediaUrl</p>
-            </div>
-          )}
-          {message.message.imageMessage?.caption && <p className="text-sm">{message.message.imageMessage.caption}</p>}
-        </div>
-      );
+      return <ImageMessage message={message} />;
 
     case "videoMessage":
-      // Use base64 data or mediaUrl for videos
-      const videoBase64 = message.message.base64 ? (message.message.base64.startsWith("data:") ? message.message.base64 : `data:video/mp4;base64,${message.message.base64}`) : null;
-
-      const videoSrc = videoBase64 || message.message.mediaUrl;
-
-      return (
-        <div className="flex flex-col gap-2">
-          {videoSrc ? (
-            <video
-              src={videoSrc}
-              controls
-              className="rounded-lg max-w-full h-auto"
-              style={{
-                maxWidth: "400px",
-                maxHeight: "400px",
-              }}
-            />
-          ) : (
-            <div className="rounded bg-muted p-4 max-w-xs">
-              <p className="text-center text-muted-foreground">Video couldn't be loaded</p>
-              <p className="text-center text-xs text-muted-foreground mt-1">Missing base64 data and mediaUrl</p>
-            </div>
-          )}
-          {message.message.videoMessage?.caption && <p className="text-sm">{message.message.videoMessage.caption}</p>}
-        </div>
-      );
+      return <VideoMessage message={message} />;
 
     case "audioMessage":
-      // Use base64 data or mediaUrl for audio
-      const audioBase64 = message.message.base64 ? (message.message.base64.startsWith("data:") ? message.message.base64 : `data:audio/mpeg;base64,${message.message.base64}`) : null;
-
-      const audioSrc = audioBase64 || message.message.mediaUrl;
-
-      return audioSrc ? (
-        <audio controls className="w-full max-w-xs">
-          <source src={audioSrc} type="audio/mpeg" />
-          Your browser does not support the audio element.
-        </audio>
-      ) : (
-        <div className="rounded bg-muted p-4 max-w-xs">
-          <p className="text-center text-muted-foreground">Audio couldn't be loaded</p>
-          <p className="text-center text-xs text-muted-foreground mt-1">Missing base64 data and mediaUrl</p>
-        </div>
-      );
+      return <AudioMessage message={message} />;
 
     case "documentMessage":
       return (

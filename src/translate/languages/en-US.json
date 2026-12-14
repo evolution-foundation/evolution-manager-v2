@@ -181,6 +181,19 @@
     },
     "count_one": "{{count}} conversation",
     "count_other": "{{count}} conversations",
+    "mediaMessage": {
+      "loading": {
+        "image": "Loading image...",
+        "video": "Loading video...",
+        "audio": "Loading audio..."
+      },
+      "unavailable": {
+        "image": "Could not load the image",
+        "video": "Could not load the video",
+        "audio": "Could not load the audio"
+      },
+      "unavailableHint": "The file is no longer available on the server or could not be downloaded."
+    },
     "empty": {
       "default": "No conversations yet",
       "search": "No conversations found",
