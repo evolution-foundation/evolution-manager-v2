@@ -10,11 +10,26 @@ export interface WebSocketConnection {
   disconnect: () => void;
 }
 
+// Servers whose socket could not connect. Evolution API ships with WEBSOCKET_ENABLED=false, and
+// then there is no socket.io endpoint to reach: the Manager retried (and logged an error for every
+// attempt) each time a page with live updates was opened. After a failed connection, live updates
+// stay off for that server until the page is reloaded.
+const unavailableServers = new Set<string>();
+
+const inertConnection: WebSocketConnection = {
+  on: () => {},
+  off: () => {},
+  connect: () => {},
+  disconnect: () => {},
+};
+
 export const connectSocket = (serverUrl: string): WebSocketConnection => {
+  if (unavailableServers.has(serverUrl)) return inertConnection;
+
   // Check if socket already exists for this URL
   if (activeSockets.has(serverUrl)) {
     const existingSocket = activeSockets.get(serverUrl)!;
-    return createSocketWrapper(existingSocket);
+    return createSocketWrapper(existingSocket, serverUrl);
   }
 
   // Create new socket connection
@@ -40,7 +55,11 @@ export const connectSocket = (serverUrl: string): WebSocketConnection => {
   });
 
   socket.on("connect_error", (error) => {
-    console.error(`🚫 WebSocket connection error to ${serverUrl}:`, error);
+    unavailableServers.add(serverUrl);
+    socket.io.reconnection(false);
+    socket.disconnect();
+    activeSockets.delete(serverUrl);
+    console.warn(`WebSocket not available at ${serverUrl} (${error.message}). Live updates are off until the page is reloaded; they need WEBSOCKET_ENABLED=true on the server.`);
   });
 
   socket.on("reconnect", (attemptNumber) => {
@@ -51,7 +70,7 @@ export const connectSocket = (serverUrl: string): WebSocketConnection => {
     console.error(`🔄❌ WebSocket reconnection error to ${serverUrl}:`, error);
   });
 
-  return createSocketWrapper(socket);
+  return createSocketWrapper(socket, serverUrl);
 };
 
 export const disconnectSocket = (connection: WebSocketConnection | Socket): void => {
@@ -67,7 +86,7 @@ export const disconnectSocket = (connection: WebSocketConnection | Socket): void
 };
 
 // Create a wrapper that provides a consistent interface
-const createSocketWrapper = (socket: Socket): WebSocketConnection => {
+const createSocketWrapper = (socket: Socket, serverUrl: string): WebSocketConnection => {
   return {
     on: (event: string, callback: (data: any) => void) => {
       socket.on(event, callback);
@@ -76,7 +95,7 @@ const createSocketWrapper = (socket: Socket): WebSocketConnection => {
       socket.off(event);
     },
     connect: () => {
-      if (!socket.connected) {
+      if (!socket.connected && !unavailableServers.has(serverUrl)) {
         socket.connect();
       }
     },
