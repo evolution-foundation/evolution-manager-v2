@@ -28,6 +28,7 @@
     "number": "Número de destino",
     "numberHint": "Con código de país/área, solo dígitos (ej.: 5511999999999)",
     "payload": "Payload JSON (editable)",
+    "resetPayload": "Restablecer ejemplo",
     "send": "Enviar",
     "sending": "Enviando...",
     "requiresOpen": "Disponible solo con la instancia conectada",

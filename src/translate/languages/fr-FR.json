@@ -28,6 +28,7 @@
     "number": "Numéro de destination",
     "numberHint": "Avec indicatif pays/zone, chiffres uniquement (ex. : 5511999999999)",
     "payload": "Payload JSON (modifiable)",
+    "resetPayload": "Réinitialiser l'exemple",
     "send": "Envoyer",
     "sending": "Envoi...",
     "requiresOpen": "Disponible uniquement lorsque l'instance est connectée",

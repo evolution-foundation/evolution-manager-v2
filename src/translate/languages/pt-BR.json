@@ -28,6 +28,7 @@
     "number": "Número de destino",
     "numberHint": "Com DDI/DDD, somente dígitos (ex.: 5511999999999)",
     "payload": "Payload JSON (editável)",
+    "resetPayload": "Restaurar exemplo",
     "send": "Enviar",
     "sending": "Enviando...",
     "requiresOpen": "Disponível apenas com a instância conectada",

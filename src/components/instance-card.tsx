@@ -2,11 +2,12 @@ import { Badge } from "@evoapi/design-system/badge";
 import { Button } from "@evoapi/design-system/button";
 import { Card, CardContent } from "@evoapi/design-system/card";
 import { FlaskConical, Settings, Trash2 } from "lucide-react";
-import { useState } from "react";
+import { ReactNode, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router-dom";
 
 import { TestInteractiveModal } from "@/components/test-interactive-modal";
+import { TooltipWrapper } from "@/components/ui/tooltip";
 
 import { Instance } from "@/types/evolution.types";
 
@@ -16,6 +17,40 @@ const StatusBadge = ({ status }: { status?: string }) => {
   if (status === "connecting") return <Badge className="bg-yellow-500/10 text-yellow-500 hover:bg-yellow-500/20">{t("status.connecting")}</Badge>;
   return <Badge className="bg-red-500/10 text-red-500 hover:bg-red-500/20">{t("status.closed")}</Badge>;
 };
+
+/**
+ * An icon button of the card's footer with a tooltip. A disabled button fires no pointer events
+ * and cannot be focused, so the tooltip hangs from a wrapper; while the button is disabled, the
+ * wrapper is the focus stop and is exposed as the disabled button (its name, and the tooltip as
+ * its description), and the button itself is hidden from assistive technology.
+ */
+interface CardIconButtonProps {
+  label: string;
+  tooltip: string;
+  disabled?: boolean;
+  className: string;
+  onClick: () => void;
+  children: ReactNode;
+}
+
+function CardIconButton({ label, tooltip, disabled = false, className, onClick, children }: CardIconButtonProps) {
+  return (
+    <TooltipWrapper content={tooltip}>
+      <span className="flex" tabIndex={disabled ? 0 : -1} role={disabled ? "button" : undefined} aria-disabled={disabled || undefined} aria-label={disabled ? label : undefined}>
+        <Button
+          variant="ghost"
+          className={className}
+          style={disabled ? { pointerEvents: "none" } : undefined}
+          disabled={disabled}
+          aria-hidden={disabled || undefined}
+          aria-label={label}
+          onClick={onClick}>
+          {children}
+        </Button>
+      </span>
+    </TooltipWrapper>
+  );
+}
 
 interface InstanceCardProps {
   instance: Instance;
@@ -96,24 +131,24 @@ export function InstanceCard({ instance, isDeleting, onDelete }: InstanceCardPro
             {t("dashboard.settings")}
           </Button>
           <div className="w-px bg-sidebar-border" />
-          <Button
-            variant="ghost"
-            className="h-12 rounded-none px-4 text-muted-foreground hover:bg-accent hover:text-foreground disabled:opacity-40"
+          {/* The tooltip also has to say why the button is disabled. */}
+          <CardIconButton
+            label={t("testInteractive.title")}
+            tooltip={canTest ? t("testInteractive.title") : t("testInteractive.requiresOpen")}
             disabled={!canTest}
-            title={canTest ? t("testInteractive.title") : t("testInteractive.requiresOpen")}
-            onClick={() => setTestOpen(true)}
-          >
+            className="h-12 rounded-none px-4 text-muted-foreground hover:bg-accent hover:text-foreground disabled:opacity-40"
+            onClick={() => setTestOpen(true)}>
             <FlaskConical className="h-4 w-4" />
-          </Button>
+          </CardIconButton>
           <div className="w-px bg-sidebar-border" />
-          <Button
-            variant="ghost"
-            className="h-12 rounded-none px-4 text-red-500 hover:bg-red-500/10 hover:text-red-400"
+          <CardIconButton
+            label={t("button.delete")}
+            tooltip={t("button.delete")}
             disabled={isDeleting}
-            onClick={() => onDelete(instance)}
-          >
+            className="h-12 rounded-none px-4 text-red-500 hover:bg-red-500/10 hover:text-red-400"
+            onClick={() => onDelete(instance)}>
             <Trash2 className="h-4 w-4" />
-          </Button>
+          </CardIconButton>
         </div>
       </CardContent>
 
