@@ -12,6 +12,7 @@ import { useInstance } from "@/contexts/InstanceContext";
 import { useFindChats } from "@/lib/queries/chat/findChats";
 import { getToken, TOKEN_ID } from "@/lib/queries/token";
 import { cn } from "@/lib/utils";
+import { validPictureUrl } from "@/lib/profile-picture";
 
 import { connectSocket, disconnectSocket } from "@/services/websocket/socket";
 
@@ -207,7 +208,7 @@ function Chat() {
                 >
                   <div className="flex items-start gap-3">
                     <Avatar className="h-10 w-10 flex-shrink-0">
-                      <AvatarImage src={chat.profilePicUrl} alt={name} />
+                      <AvatarImage src={validPictureUrl(chat.profilePicUrl)} alt={name} />
                       <AvatarFallback className="bg-muted text-muted-foreground">
                         {kind === "groups" ? <Users className="h-5 w-5" /> : <User className="h-5 w-5" />}
                       </AvatarFallback>

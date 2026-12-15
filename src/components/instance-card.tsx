@@ -8,6 +8,8 @@ import { useNavigate } from "react-router-dom";
 
 import { TestInteractiveModal } from "@/components/test-interactive-modal";
 
+import { validPictureUrl } from "@/lib/profile-picture";
+
 import { Instance } from "@/types/evolution.types";
 
 const StatusBadge = ({ status }: { status?: string }) => {
@@ -31,6 +33,11 @@ export function InstanceCard({ instance, isDeleting, onDelete }: InstanceCardPro
   const displayName = instance.profileName || instance.name;
   const goToInstance = () => navigate(`/manager/instance/${instance.id}/dashboard`);
   const canTest = instance.connectionStatus === "open";
+  // An expired picture URL is not requested, and one that fails to load shows the initials
+  // instead of an empty box. The failed URL is remembered, so a new one is tried again.
+  const [failedPictureUrl, setFailedPictureUrl] = useState<string | null>(null);
+  const storedPictureUrl = validPictureUrl(instance.profilePicUrl);
+  const pictureUrl = storedPictureUrl !== failedPictureUrl ? storedPictureUrl : undefined;
 
   return (
     <Card className="group relative overflow-hidden border-sidebar-border bg-sidebar transition-all duration-300 hover:bg-sidebar-accent/30 hover:shadow-lg hover:shadow-black/10">
@@ -40,17 +47,11 @@ export function InstanceCard({ instance, isDeleting, onDelete }: InstanceCardPro
           onClick={goToInstance}
           className="flex w-full items-center gap-3 border-b border-sidebar-border p-4 text-left"
         >
-          {instance.profilePicUrl ? (
+          {pictureUrl ? (
             <div className="flex-shrink-0">
               <div className="flex h-14 w-14 items-center justify-center overflow-hidden rounded-lg bg-muted">
-                <img
-                  src={instance.profilePicUrl}
-                  alt={displayName}
-                  className="h-12 w-12 rounded-lg object-cover"
-                  onError={(e) => {
-                    (e.target as HTMLImageElement).style.display = "none";
-                  }}
-                />
+                {/* Keyed by URL: a new URL gets a new element, so an error still pending for the old one cannot mark the new one. */}
+                <img key={pictureUrl} src={pictureUrl} alt={displayName} className="h-12 w-12 rounded-lg object-cover" onError={() => setFailedPictureUrl(pictureUrl)} />
               </div>
             </div>
           ) : (

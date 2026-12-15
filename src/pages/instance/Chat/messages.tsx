@@ -13,6 +13,7 @@ import { useFindChat } from "@/lib/queries/chat/findChat";
 import { useFindMessages } from "@/lib/queries/chat/findMessages";
 import { useSendMessage, useSendMedia } from "@/lib/queries/chat/sendMessage";
 import { getToken, TOKEN_ID } from "@/lib/queries/token";
+import { validPictureUrl } from "@/lib/profile-picture";
 
 import { Message } from "@/types/evolution.types";
 
@@ -621,7 +622,7 @@ function Messages({ textareaRef, handleTextareaChange, textareaHeight, lastMessa
       <div className="flex-shrink-0 border-b bg-background/95 p-4 backdrop-blur-sm">
         <div className="flex items-center gap-3">
           <Avatar className="h-10 w-10">
-            <AvatarImage src={chat?.profilePicUrl} alt={headerName} />
+            <AvatarImage src={validPictureUrl(chat?.profilePicUrl)} alt={headerName} />
             <AvatarFallback className="bg-muted text-muted-foreground">
               <User className="h-5 w-5" />
             </AvatarFallback>
