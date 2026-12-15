@@ -1599,6 +1599,19 @@
     },
     "count_one": "{{count}} conversation",
     "count_other": "{{count}} conversations",
+    "mediaMessage": {
+      "loading": {
+        "image": "Chargement de l'image...",
+        "video": "Chargement de la vidéo...",
+        "audio": "Chargement de l'audio..."
+      },
+      "unavailable": {
+        "image": "Impossible de charger l'image",
+        "video": "Impossible de charger la vidéo",
+        "audio": "Impossible de charger l'audio"
+      },
+      "unavailableHint": "Le fichier n'est plus disponible sur le serveur ou n'a pas pu être téléchargé."
+    },
     "empty": {
       "default": "Aucune conversation pour le moment",
       "search": "Aucune conversation trouvée",

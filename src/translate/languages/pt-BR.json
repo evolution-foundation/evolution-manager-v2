@@ -1600,6 +1600,19 @@
     },
     "count_one": "{{count}} conversa",
     "count_other": "{{count}} conversas",
+    "mediaMessage": {
+      "loading": {
+        "image": "Carregando imagem...",
+        "video": "Carregando vídeo...",
+        "audio": "Carregando áudio..."
+      },
+      "unavailable": {
+        "image": "Não foi possível carregar a imagem",
+        "video": "Não foi possível carregar o vídeo",
+        "audio": "Não foi possível carregar o áudio"
+      },
+      "unavailableHint": "O arquivo não está mais disponível no servidor ou não pôde ser baixado."
+    },
     "empty": {
       "default": "Nenhuma conversa ainda",
       "search": "Nenhuma conversa encontrada",
