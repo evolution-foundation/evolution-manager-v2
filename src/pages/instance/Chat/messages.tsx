@@ -315,7 +315,7 @@ function Messages({ textareaRef, handleTextareaChange, textareaHeight, lastMessa
 
   // Handle sending text messages
   const sendTextMessage = async () => {
-    if (!messageText.trim() || !remoteJid || !instance?.name || !instance?.token || isSending) return;
+    if (!messageText.trim() || !remoteJid || !instance?.name || isSending) return;
 
     try {
       setIsSending(true);
@@ -343,7 +343,7 @@ function Messages({ textareaRef, handleTextareaChange, textareaHeight, lastMessa
 
   // Handle sending media messages
   const sendMediaMessage = async () => {
-    if (!selectedMedia || !remoteJid || !instance?.name || !instance?.token || isSending) return;
+    if (!selectedMedia || !remoteJid || !instance?.name || isSending) return;
 
     try {
       setIsSending(true);

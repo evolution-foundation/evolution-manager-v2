@@ -41,7 +41,11 @@ function DashboardInstance() {
     if (instance) {
       localStorage.setItem(TOKEN_ID.INSTANCE_ID, instance.id);
       localStorage.setItem(TOKEN_ID.INSTANCE_NAME, instance.name);
-      localStorage.setItem(TOKEN_ID.INSTANCE_TOKEN, instance.token);
+      if (instance.token) {
+        localStorage.setItem(TOKEN_ID.INSTANCE_TOKEN, instance.token);
+      } else {
+        localStorage.removeItem(TOKEN_ID.INSTANCE_TOKEN);
+      }
     }
   }, [instance]);
 
@@ -165,9 +169,11 @@ function DashboardInstance() {
             </div>
           </CardHeader>
           <CardContent className="flex flex-col items-start space-y-4">
-            <div className="w-full">
-              <InstanceToken token={instance.token} />
-            </div>
+            {instance.token && (
+              <div className="w-full">
+                <InstanceToken token={instance.token} />
+              </div>
+            )}
 
             {!connected && (
               <Alert variant="warning" className="flex flex-wrap items-center justify-between gap-3">
