@@ -5,7 +5,7 @@ import { Button } from "@evoapi/design-system/button";
 import { Card, CardContent, CardFooter, CardHeader, CardTitle } from "@evoapi/design-system/card";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTrigger } from "@/components/ui/dialog";
 import { CircleUser, LogOut, MessageCircle, Power, QrCode, RefreshCw, Send, UsersRound } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import QRCode from "react-qr-code";
 
@@ -36,18 +36,6 @@ function DashboardInstance() {
 
   const { connect, logout, restart } = useManageInstance();
   const { instance, reloadInstance } = useInstance();
-
-  useEffect(() => {
-    if (instance) {
-      localStorage.setItem(TOKEN_ID.INSTANCE_ID, instance.id);
-      localStorage.setItem(TOKEN_ID.INSTANCE_NAME, instance.name);
-      if (instance.token) {
-        localStorage.setItem(TOKEN_ID.INSTANCE_TOKEN, instance.token);
-      } else {
-        localStorage.removeItem(TOKEN_ID.INSTANCE_TOKEN);
-      }
-    }
-  }, [instance]);
 
   const handleReload = async () => {
     await reloadInstance();
