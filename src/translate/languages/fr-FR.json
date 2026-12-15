@@ -1610,6 +1610,9 @@
       "placeholder": "Tapez un message...",
       "send": "Envoyer"
     },
+    "message": {
+      "button": "Bouton"
+    },
     "date": {
       "today": "Aujourd'hui",
       "yesterday": "Hier"

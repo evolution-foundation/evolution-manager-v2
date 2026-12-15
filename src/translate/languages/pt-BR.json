@@ -1611,6 +1611,9 @@
       "placeholder": "Digite uma mensagem...",
       "send": "Enviar"
     },
+    "message": {
+      "button": "Botão"
+    },
     "date": {
       "today": "Hoje",
       "yesterday": "Ontem"
