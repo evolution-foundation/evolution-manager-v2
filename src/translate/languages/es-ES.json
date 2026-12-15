@@ -20,7 +20,9 @@
     "cancel": "Cancelar",
     "markAll": "Marcar Todos",
     "unMarkAll": "Desmarcar Todos",
-    "refresh": "Actualizar"
+    "refresh": "Actualizar",
+    "refreshing": "Actualizando...",
+    "restarting": "Reiniciando..."
   },
   "testInteractive": {
     "title": "Probar mensajes interactivos",
@@ -308,6 +310,16 @@
       "alert": "Para conectar, escanea el Código QR con WhatsApp",
       "contacts": "Contactos",
       "chats": "Chats",
+      "restartConfirm": {
+        "title": "¿Reiniciar la instancia {{instanceName}}?",
+        "description": "La conexión de la instancia se reinicia en el servidor y se restablece sola en unos segundos. Las demás instancias no se ven afectadas."
+      },
+      "toast": {
+        "refreshed": "Datos de la instancia actualizados",
+        "refreshError": "No se pudieron actualizar los datos de la instancia",
+        "restarted": "Instancia {{instanceName}} reiniciada",
+        "restartError": "No se pudo reiniciar la instancia: {{message}}"
+      },
       "messages": "Mensajes",
       "subtitle": "Administre su instancia"
     }

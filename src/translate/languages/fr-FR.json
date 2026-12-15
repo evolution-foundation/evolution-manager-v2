@@ -20,7 +20,9 @@
     "cancel": "Annuler",
     "markAll": "Marquer Tous",
     "unMarkAll": "Démarquer Tous",
-    "refresh": "Actualiser"
+    "refresh": "Actualiser",
+    "refreshing": "Actualisation...",
+    "restarting": "Redémarrage..."
   },
   "testInteractive": {
     "title": "Tester les messages interactifs",
@@ -307,6 +309,16 @@
       "alert": "Pour vous connecter, scannez le Code QR avec WhatsApp",
       "contacts": "Contacts",
       "chats": "Chats",
+      "restartConfirm": {
+        "title": "Redémarrer l'instance {{instanceName}} ?",
+        "description": "La connexion de l'instance est redémarrée sur le serveur et se rétablit d'elle-même en quelques secondes. Les autres instances ne sont pas affectées."
+      },
+      "toast": {
+        "refreshed": "Données de l'instance actualisées",
+        "refreshError": "Impossible d'actualiser les données de l'instance",
+        "restarted": "Instance {{instanceName}} redémarrée",
+        "restartError": "Impossible de redémarrer l'instance : {{message}}"
+      },
       "messages": "Messages",
       "subtitle": "Gérez votre instance"
     }
