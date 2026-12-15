@@ -4,6 +4,11 @@
     "subtitle": "Gerencie suas instâncias WhatsApp",
     "search": "Pesquisar",
     "status": "Status",
+    "sort": {
+      "title": "Ordenar",
+      "name": "Por nome (A-Z)",
+      "recent": "Mais recentes primeiro"
+    },
     "settings": "Configurações",
     "instancesNotFound": "Nenhuma instância encontrada",
     "card": {
