@@ -280,7 +280,26 @@
       },
       "token": "Token",
       "number": "Número",
-      "businessId": "Business ID"
+      "businessId": "Business ID",
+      "cloudApi": {
+        "token": {
+          "label": "Token de acesso da Meta",
+          "placeholder": "Token de acesso permanente (geralmente começa com EAA)",
+          "hint": "Um token permanente de um usuário do sistema: Configurações do negócio da Meta > Usuários > Usuários do sistema > Gerar token, com as permissões business_management, whatsapp_business_management e whatsapp_business_messaging. Não use o token temporário da página API Setup do app: ele expira rapidamente.",
+          "show": "Mostrar token",
+          "hide": "Ocultar token"
+        },
+        "number": {
+          "label": "ID do número de telefone",
+          "placeholder": "ex.: 105829104928104 (um ID, não o número de telefone)",
+          "hint": "O ID que a Meta atribui ao seu número do WhatsApp, não o número em si. No seu app da Meta (developers.facebook.com > seu app > WhatsApp > API Setup), ele aparece abaixo do número de envio."
+        },
+        "businessId": {
+          "label": "ID da conta do WhatsApp Business",
+          "placeholder": "ex.: 109283746501928",
+          "hint": "Aparece na mesma página API Setup e em Configurações do negócio da Meta > Contas > Contas do WhatsApp. Após a atualização de contas da Meta de 2026, ele se chama ID da conta de mensagens (Contas > Contas de mensagens); o ID é o mesmo. Não é o ID do seu portfólio empresarial."
+        }
+      }
     },
     "button": {
       "save": "Salvar",
