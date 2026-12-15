@@ -7,7 +7,8 @@
     "settings": "Configurações",
     "instancesNotFound": "Nenhuma instância encontrada",
     "card": {
-      "phone": "Número"
+      "phone": "Número",
+      "phoneNumberId": "ID do número de telefone"
     },
     "empty": {
       "title": "Nenhuma instância encontrada",
@@ -233,7 +234,8 @@
         "facebook": "Facebook",
         "instagram": "Instagram",
         "evolution": "Evolution",
-        "evohub": "EvoHub"
+        "evohub": "EvoHub",
+        "evolutionGo": "Evolution GO"
       },
       "evohub": {
         "title": "Conectar via EvoHub",

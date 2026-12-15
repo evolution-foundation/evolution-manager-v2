@@ -17,6 +17,16 @@ const StatusBadge = ({ status }: { status?: string }) => {
   return <Badge className="bg-red-500/10 text-red-500 hover:bg-red-500/20">{t("status.closed")}</Badge>;
 };
 
+// The channel's name, as in the New Instance form ("Baileys", "WhatsApp Cloud API", ...).
+const INTEGRATION_LABEL_KEYS: Record<string, string> = {
+  "WHATSAPP-BAILEYS": "instance.form.integration.baileys",
+  "WHATSAPP-BUSINESS": "instance.form.integration.whatsapp",
+  EVOLUTION: "instance.form.integration.evolution",
+  EVOHUB: "instance.form.integration.evohub",
+  // Instances listed by the Go provider (see `lib/queries/go/instance/mapper.ts`).
+  EVOLUTION_GO: "instance.form.integration.evolutionGo",
+};
+
 interface InstanceCardProps {
   instance: Instance;
   isDeleting?: boolean;
@@ -31,6 +41,14 @@ export function InstanceCard({ instance, isDeleting, onDelete }: InstanceCardPro
   const displayName = instance.profileName || instance.name;
   const goToInstance = () => navigate(`/manager/instance/${instance.id}/dashboard`);
   const canTest = instance.connectionStatus === "open";
+  // Normalised once, so the label and the Cloud API check below agree on the channel.
+  const integration = (instance.integration || "").toUpperCase();
+  const integrationKey = INTEGRATION_LABEL_KEYS[integration];
+  const integrationLabel = integrationKey ? t(integrationKey) : instance.integration;
+  // On a Cloud API instance `number` is Meta's phone number ID, not a phone number: it gets its
+  // own row, and the phone number row only shows the linked number (`ownerJid`).
+  const isCloudApi = integration === "WHATSAPP-BUSINESS";
+  const phoneNumber = instance.ownerJid?.split("@")[0] || (isCloudApi ? null : instance.number);
 
   return (
     <Card className="group relative overflow-hidden border-sidebar-border bg-sidebar transition-all duration-300 hover:bg-sidebar-accent/30 hover:shadow-lg hover:shadow-black/10">
@@ -64,16 +82,23 @@ export function InstanceCard({ instance, isDeleting, onDelete }: InstanceCardPro
             <p className="truncate text-xs text-sidebar-foreground/60">{instance.name}</p>
           </div>
 
-          <div className="flex-shrink-0">
+          <div className="flex flex-shrink-0 flex-col items-end gap-1">
             <StatusBadge status={instance.connectionStatus} />
+            {integrationLabel && <span className="text-xs text-muted-foreground">{integrationLabel}</span>}
           </div>
         </button>
 
         <div className="space-y-1 px-4 py-3 text-xs text-sidebar-foreground/70">
-          {instance.ownerJid && (
+          {phoneNumber && (
             <div className="flex items-center justify-between">
               <span>{t("dashboard.card.phone", { defaultValue: "Número" })}</span>
-              <span className="ml-2 truncate font-mono">{instance.ownerJid.split("@")[0]}</span>
+              <span className="ml-2 truncate font-mono">{phoneNumber}</span>
+            </div>
+          )}
+          {isCloudApi && instance.number && (
+            <div className="flex items-center justify-between">
+              <span>{t("dashboard.card.phoneNumberId")}</span>
+              <span className="ml-2 truncate font-mono">{instance.number}</span>
             </div>
           )}
           <div className="flex items-center justify-between">

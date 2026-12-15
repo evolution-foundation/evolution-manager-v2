@@ -7,7 +7,8 @@
     "instancesNotFound": "No instances found",
     "subtitle": "Manage your WhatsApp instances",
     "card": {
-      "phone": "Number"
+      "phone": "Number",
+      "phoneNumberId": "Phone number ID"
     },
     "empty": {
       "title": "No instances found",
@@ -276,7 +277,8 @@
         "facebook": "Facebook",
         "instagram": "Instagram",
         "evolution": "Evolution",
-        "evohub": "EvoHub"
+        "evohub": "EvoHub",
+        "evolutionGo": "Evolution GO"
       },
       "evohub": {
         "title": "Connect via EvoHub",
