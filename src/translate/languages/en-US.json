@@ -188,6 +188,10 @@
       "selectTitle": "Select a conversation",
       "selectDescription": "Choose a contact or group from the list to start"
     },
+    "ad": {
+      "fromAd": "Message from an ad",
+      "open": "Open the ad"
+    },
     "input": {
       "placeholder": "Type a message...",
       "send": "Send"

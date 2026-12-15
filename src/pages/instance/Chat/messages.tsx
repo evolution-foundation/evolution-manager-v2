@@ -1,4 +1,4 @@
-import { Send, User } from "lucide-react";
+import { Facebook, Instagram, Link2, Megaphone, Send, User } from "lucide-react";
 import { RefObject, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useParams } from "react-router-dom";
@@ -125,6 +125,117 @@ const getSenderColor = (key: string): string => {
   let hash = 0;
   for (let i = 0; i < key.length; i++) hash = (hash * 31 + key.charCodeAt(i)) | 0;
   return SENDER_COLORS[Math.abs(hash) % SENDER_COLORS.length];
+};
+
+// The ad a conversation started from (click-to-WhatsApp ads). WhatsApp shows it above the first
+// message; it travels in `contextInfo.externalAdReply`.
+const adOfMessage = (message: Message) => message.contextInfo?.externalAdReply || message.message?.extendedTextMessage?.contextInfo?.externalAdReply || message.message?.contextInfo?.externalAdReply;
+
+// The ad data comes inside the message, so only web URLs are used as link or image.
+const webUrl = (url: unknown, protocols: string[]): URL | undefined => {
+  if (typeof url !== "string") return undefined;
+  try {
+    const parsed = new URL(url);
+    return protocols.includes(parsed.protocol) ? parsed : undefined;
+  } catch {
+    return undefined;
+  }
+};
+
+// `host` is one of the domains or a subdomain of one (so `facebook.com.example.net` is not Facebook).
+const isDomain = (host: string, domains: string[]) => domains.some((domain) => host === domain || host.endsWith(`.${domain}`));
+
+// Ad thumbnails are served by Meta's CDNs. An image from any other host is not loaded: the URL comes
+// from the sender, and loading it would tell that host who opened the conversation.
+const AD_IMAGE_HOSTS = ["fbcdn.net", "fbsbx.com", "cdninstagram.com", "whatsapp.net"];
+
+const networkOfHint = (hint: unknown): "instagram" | "facebook" | undefined => {
+  const value = typeof hint === "string" ? hint.toLowerCase() : "";
+  if (value.includes("instagram")) return "instagram";
+  if (value.includes("facebook") || value === "fb") return "facebook";
+  return undefined;
+};
+
+// Which network the ad ran on, as WhatsApp decides it, in order: the conversion app the message
+// names, the ad's source app, then the host of the ad link (fb.me / facebook.com, instagram.com).
+const adNetwork = (message: Message, ad: any, link?: URL): "instagram" | "facebook" | undefined => {
+  const host = link?.hostname.toLowerCase() ?? "";
+  const fromLink = isDomain(host, ["instagram.com", "instagr.am"]) ? "instagram" : isDomain(host, ["facebook.com", "fb.com", "fb.me"]) ? "facebook" : undefined;
+  return (
+    networkOfHint(message.contextInfo?.entryPointConversionApp) ??
+    networkOfHint(message.message?.extendedTextMessage?.contextInfo?.entryPointConversionApp) ??
+    networkOfHint(message.message?.contextInfo?.entryPointConversionApp) ??
+    networkOfHint(ad?.sourceApp) ??
+    fromLink
+  );
+};
+
+const NetworkLogo = ({ network }: { network: "instagram" | "facebook" }) =>
+  network === "instagram" ? (
+    <span title="Instagram" aria-label="Instagram">
+      <Instagram className="h-4 w-4" style={{ color: "#E1306C" }} />
+    </span>
+  ) : (
+    <span title="Facebook" aria-label="Facebook">
+      <Facebook className="h-4 w-4" style={{ color: "#1877F2" }} />
+    </span>
+  );
+
+// In WhatsApp's order: the "message from an ad" label, the ad card (image with the network logo,
+// title, one line of text, link), and then the message itself (rendered by the bubble).
+const AdReferralCard = ({ message }: { message: Message }) => {
+  const { t } = useTranslation();
+  // The URL of the image that failed, so a different thumbnail is tried again.
+  const [failedImage, setFailedImage] = useState<string | null>(null);
+  const ad = adOfMessage(message);
+  const link = webUrl(ad?.sourceUrl, ["http:", "https:"]);
+  const thumbnail = webUrl(ad?.thumbnailUrl, ["https:"]);
+  const image = thumbnail && isDomain(thumbnail.hostname.toLowerCase(), AD_IMAGE_HOSTS) && thumbnail.href !== failedImage ? thumbnail.href : undefined;
+  const title = typeof ad?.title === "string" ? ad.title : "";
+  const body = typeof ad?.body === "string" ? ad.body : "";
+  if (!ad || !(link || image || title || body)) return null;
+
+  const network = adNetwork(message, ad, link);
+  const domain = link ? link.hostname.replace(/^www\./, "") : "";
+
+  return (
+    <div className="mb-2 space-y-1.5">
+      <div className="flex items-center gap-1.5 text-xs italic text-muted-foreground">
+        <Megaphone className="h-3.5 w-3.5" /> {t("chat.ad.fromAd")}
+      </div>
+      <div className="overflow-hidden rounded-md border bg-background text-foreground">
+        {image && (
+          // Whole image, not cropped: the Cloud API sends a square thumbnail.
+          <div className="relative">
+            {/* `key`: a new thumbnail gets a new element, so a late error of the old one cannot hide it. */}
+            <img key={image} src={image} alt="" referrerPolicy="no-referrer" className="block h-auto max-h-80 w-full bg-muted object-contain" onError={() => setFailedImage(image)} />
+            {network && (
+              <span className="absolute bottom-2 right-2 rounded-full bg-white p-1 shadow">
+                <NetworkLogo network={network} />
+              </span>
+            )}
+          </div>
+        )}
+        <div className="space-y-0.5 px-3 py-2">
+          {title && <p className="text-sm font-semibold leading-snug">{title}</p>}
+          {body && <p className="line-clamp-1 text-xs text-muted-foreground">{body}</p>}
+          {(link || network) && (
+            <div className="flex items-center justify-between gap-2 pt-1">
+              {link ? (
+                <a href={link.href} target="_blank" rel="noopener noreferrer" title={t("chat.ad.open")} className="inline-flex items-center gap-1 text-xs text-muted-foreground hover:underline">
+                  <Link2 className="h-3.5 w-3.5" /> {domain}
+                </a>
+              ) : (
+                <span />
+              )}
+              {/* Without an image, the network logo goes here. */}
+              {!image && network && <NetworkLogo network={network} />}
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
 };
 
 // Helper function to extract text content from message
@@ -603,6 +714,7 @@ function Messages({ textareaRef, handleTextareaChange, textareaHeight, lastMessa
             </div>
           )}
           <div className="rounded-lg border bg-muted px-3 py-2 text-sm text-foreground">
+            <AdReferralCard message={message} />
             <MessageContent message={message} />
           </div>
           <span className="mt-0.5 block px-1 text-[11px] text-muted-foreground">

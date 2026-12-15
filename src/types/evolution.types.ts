@@ -143,6 +143,9 @@ export type Message = {
   messageTimestamp: string;
   instanceId: string;
   source: string;
+  /** Returned by `findMessages`. For a message sent from a click-to-WhatsApp ad, it holds `externalAdReply`. */
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  contextInfo?: any;
 };
 
 export type SendText = {
