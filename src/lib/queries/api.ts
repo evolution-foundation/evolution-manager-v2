@@ -14,7 +14,8 @@ api.interceptors.request.use(
     }
 
     if (!config.headers.has("apikey")) {
-      const token = getToken(TOKEN_ID.INSTANCE_TOKEN);
+      // The API can omit the instance token from fetchInstances; the global key works on instance routes too.
+      const token = getToken(TOKEN_ID.INSTANCE_TOKEN) ?? getToken(TOKEN_ID.TOKEN);
       if (token) {
         config.headers.set("apikey", token);
       }

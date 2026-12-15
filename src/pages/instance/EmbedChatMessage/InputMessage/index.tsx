@@ -259,7 +259,7 @@ const InputMessage = ({ chat }: InputMessageProps) => {
 
   // Função para enviar mensagem
   const sendTextMessage = async () => {
-    if (!embeddedInstance?.name || !embeddedInstance?.token || !remoteJid) return;
+    if (!embeddedInstance?.name || !remoteJid) return;
 
     const info = {
       instanceName: embeddedInstance.name,
@@ -284,7 +284,7 @@ const InputMessage = ({ chat }: InputMessageProps) => {
   };
 
   const sendMediaMessage = async () => {
-    if (!embeddedInstance?.name || !embeddedInstance?.token || !selectedMedia || !remoteJid) return;
+    if (!embeddedInstance?.name || !selectedMedia || !remoteJid) return;
 
     setIsSendingMessage(true);
 
@@ -336,7 +336,7 @@ const InputMessage = ({ chat }: InputMessageProps) => {
   };
 
   const sendAudioMessage = async () => {
-    if (!embeddedInstance?.name || !embeddedInstance?.token || !audioBlob || !remoteJid) return;
+    if (!embeddedInstance?.name || !audioBlob || !remoteJid) return;
 
     setIsSendingMessage(true);
 

@@ -5,7 +5,7 @@ import { Button } from "@evoapi/design-system/button";
 import { Card, CardContent, CardFooter, CardHeader, CardTitle } from "@evoapi/design-system/card";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTrigger } from "@/components/ui/dialog";
 import { CircleUser, LogOut, MessageCircle, Power, QrCode, RefreshCw, Send, UsersRound } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import QRCode from "react-qr-code";
 
@@ -36,14 +36,6 @@ function DashboardInstance() {
 
   const { connect, logout, restart } = useManageInstance();
   const { instance, reloadInstance } = useInstance();
-
-  useEffect(() => {
-    if (instance) {
-      localStorage.setItem(TOKEN_ID.INSTANCE_ID, instance.id);
-      localStorage.setItem(TOKEN_ID.INSTANCE_NAME, instance.name);
-      localStorage.setItem(TOKEN_ID.INSTANCE_TOKEN, instance.token);
-    }
-  }, [instance]);
 
   const handleReload = async () => {
     await reloadInstance();
@@ -165,9 +157,11 @@ function DashboardInstance() {
             </div>
           </CardHeader>
           <CardContent className="flex flex-col items-start space-y-4">
-            <div className="w-full">
-              <InstanceToken token={instance.token} />
-            </div>
+            {instance.token && (
+              <div className="w-full">
+                <InstanceToken token={instance.token} />
+              </div>
+            )}
 
             {!connected && (
               <Alert variant="warning" className="flex flex-wrap items-center justify-between gap-3">

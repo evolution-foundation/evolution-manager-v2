@@ -52,6 +52,9 @@ export const logout = () => {
   localStorage.removeItem(TOKEN_ID.FACEBOOK_USER_TOKEN);
   localStorage.removeItem(TOKEN_ID.CLIENT_NAME);
   localStorage.removeItem(TOKEN_ID.PROVIDER);
+  localStorage.removeItem(TOKEN_ID.INSTANCE_ID);
+  localStorage.removeItem(TOKEN_ID.INSTANCE_NAME);
+  localStorage.removeItem(TOKEN_ID.INSTANCE_TOKEN);
 };
 
 export const getToken = (token: TOKEN_ID) => {
