@@ -14,6 +14,7 @@ import { Button } from "@evoapi/design-system/button";
 import { Form, FormInput, FormSwitch, FormTags } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 
+import { ChatwootWebhookUrl } from "@/components/chatwoot-webhook-url";
 import { IntegrationGuard } from "@/components/integration-disabled";
 import { useInstance } from "@/contexts/InstanceContext";
 
@@ -164,6 +165,7 @@ function Chatwoot() {
           <div>
             <h3 className="mb-1 text-lg font-medium">{t("chatwoot.title")}</h3>
             <Separator className="my-4" />
+            {instance?.name && <ChatwootWebhookUrl instanceName={instance.name} token={instance.token} className="mx-4 mb-4 px-4" />}
             <div className="mx-4 space-y-2 divide-y [&>*]:px-4 [&>*]:py-2">
               <FormSwitch name="enabled" label={t("chatwoot.form.enabled.label")} className="w-full justify-between" helper={t("chatwoot.form.enabled.description")} />
               <FormInput name="url" label={t("chatwoot.form.url.label")}>

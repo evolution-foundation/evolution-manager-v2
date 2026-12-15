@@ -478,6 +478,11 @@
   },
   "chatwoot": {
     "title": "Chatwoot",
+    "webhookUrl": {
+      "label": "URL do webhook do Chatwoot",
+      "copy": "Copiar URL",
+      "hint": "A Evolution API a configura na caixa de entrada que cria. Se você criar a caixa de entrada no Chatwoot (canal API), use esta URL como URL de webhook."
+    },
     "toast": {
       "success": "Chatwoot aplicado com sucesso",
       "error": "Ocorreu um erro ao aplicar o Chatwoot"
