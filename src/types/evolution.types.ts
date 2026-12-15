@@ -124,12 +124,18 @@ export type Chat = {
   createdAt: string;
   updatedAt: string;
   instanceId: string;
+  /** Returned by `findChats`: the newest message of the chat (only its key is read here). */
+  lastMessage?: { key?: { remoteJidAlt?: string | null; remoteJidUsername?: string | null } } | null;
 };
 
 export type Key = {
   id: string;
   fromMe: boolean;
   remoteJid: string;
+  /** Baileys: the other identity of a direct chat (the phone JID of a LID chat, or the reverse). */
+  remoteJidAlt?: string | null;
+  /** Baileys: the WhatsApp username of the other side of a direct chat, when WhatsApp sends it. */
+  remoteJidUsername?: string | null;
   participant?: string;
 };
 

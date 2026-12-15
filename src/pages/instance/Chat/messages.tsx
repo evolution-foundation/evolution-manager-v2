@@ -9,6 +9,7 @@ import { Textarea } from "@/components/ui/textarea";
 
 import { useInstance } from "@/contexts/InstanceContext";
 
+import { chatDetails, chatSubtitle, chatTitle } from "@/lib/chat/chat-labels";
 import { useFindChat } from "@/lib/queries/chat/findChat";
 import { useFindMessages } from "@/lib/queries/chat/findMessages";
 import { useSendMessage, useSendMedia } from "@/lib/queries/chat/sendMessage";
@@ -613,8 +614,12 @@ function Messages({ textareaRef, handleTextareaChange, textareaHeight, lastMessa
     );
   };
 
-  const headerName = chat?.pushName || chat?.remoteJid?.split("@")[0];
-  const headerSub = chat?.remoteJid?.split("@")[0];
+  // Same two lines as the chat list. The loaded messages may carry the username (or, for a LID
+  // chat, the phone number) when the newest message of the chat does not.
+  const messageKeys = allMessages.map((m: Message) => m.key);
+  const headerDetails = chat?.remoteJid ? chatDetails(chat, messageKeys) : undefined;
+  const headerName = chat && headerDetails ? chatTitle(chat, headerDetails, t) : "";
+  const headerSub = headerDetails ? chatSubtitle(headerDetails, headerName, t) : "";
 
   return (
     <div className="flex h-full flex-col bg-muted/10">

@@ -1598,6 +1598,11 @@
       "contacts": "Contactos",
       "groups": "Grupos"
     },
+    "contact": {
+      "unidentified": "Contacto sin identificar",
+      "notRetrieved": "Teléfono y usuario no recuperados",
+      "phoneNotRetrieved": "Teléfono no recuperado"
+    },
     "count_one": "{{count}} conversación",
     "count_other": "{{count}} conversaciones",
     "empty": {
